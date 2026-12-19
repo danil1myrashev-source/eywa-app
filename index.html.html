@@ -1,0 +1,1396 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a12">
+<title>EYWA Academy</title>
+<style>
+:root{color-scheme:dark;--bg:#060a12;--card:#0d1626;--card2:#101c2e;--line:#22354e;--ink:#e8f1fb;--muted:#93a8bf;--acc:#7fc4ff;--good:#6fe3b0;--bad:#ff8f9e;--gold:#e6c98f;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse at 70% -10%,#12243a,#060a12 62%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:#060a12ec;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font:600 17px/1 Georgia,serif;letter-spacing:.2em}.brand small{font:10px system-ui;letter-spacing:.22em;color:var(--muted);margin-left:7px}
+.who{font-size:12px;color:var(--muted);text-align:right;max-width:48%}
+main{padding:16px 16px 8px;max-width:900px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+h1{font:400 clamp(26px,6vw,36px)/1.15 Georgia,serif;margin:6px 0 4px}
+h2{font:400 23px/1.2 Georgia,serif;margin:4px 0 8px}
+h3{font:600 17px/1.3 system-ui;margin:0 0 4px}
+p{margin:8px 0}.muted{color:var(--muted);font-size:14px}
+button{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px;cursor:pointer}
+button:active{transform:scale(.985)}
+button.primary{background:var(--acc);color:#06121f;border-color:var(--acc);font-weight:650}
+button.ghost{background:transparent}
+button.danger{border-color:#5c2a36;color:#ffb3be}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:#0a1421;border:1px solid var(--line);border-radius:11px;padding:11px;min-height:46px}
+textarea{resize:vertical;min-height:74px}
+label{display:grid;gap:5px;color:var(--muted);font-size:13px}
+.tree-wrap{background:#040810;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;position:relative}
+.tree-wrap svg{display:block;width:100%;height:auto}
+.meter{position:absolute;top:10px;left:10px;font-size:12px;color:var(--acc);background:#061021dd;border:1px solid #27496b;border-radius:8px;padding:3px 9px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin:13px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.grid2{display:grid;gap:10px}
+@media(min-width:660px){.grid2{grid-template-columns:1fr 1fr}}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.chip{font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#0a1421;min-height:0}
+.chip[aria-pressed=true]{background:#16283f;border-color:var(--acc);color:#dbf1ff}
+.bottles{display:grid;gap:11px;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr))}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;text-align:left;padding:0;display:block}
+.bcard img{width:100%;height:150px;object-fit:contain;background:#f4f2ec;display:block}
+.bcard .ph{width:100%;height:150px;display:grid;place-items:center;background:#0a1421;color:var(--muted);font-size:12px}
+.bcard .txt{padding:9px 10px}
+.bcard b{display:block;font-size:14px;line-height:1.25}
+.bcard span{font-size:12px;color:var(--muted)}
+.q{display:grid;gap:8px;margin:12px 0}
+.q button{text-align:left}
+.q button[data-state=bad]{border-color:#6b2c39;background:#25141d}
+.q button[data-state=good]{border-color:#2f7d63;background:#0f2a24}
+.fb{border-left:3px solid var(--line);padding:11px 13px;margin-top:12px;background:#0a1421;border-radius:0 12px 12px 0;font-size:15px;display:none}
+.fb.on{display:block}.fb.good{border-color:var(--good)}.fb.bad{border-color:var(--bad)}
+.fb em{display:block;margin-top:7px;font-style:normal;color:var(--muted);font-size:14px}
+.sheet{position:fixed;inset:0;background:#02060ccf;backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet-in{background:#0b1421;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:720px;max-height:92vh;overflow:auto;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+.sheet-in .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;position:sticky;top:-18px;background:#0b1421;padding:6px 0;z-index:2}
+dl{margin:10px 0 0;font-size:15px}dt{color:var(--muted);font-size:13px;margin-top:11px}dd{margin:2px 0 0}
+.bottle-img{display:block;width:100%;max-width:230px;margin:0 auto 8px;border-radius:12px;background:#f4f2ec}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;gap:2px;background:#060a12f5;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;padding:6px 2px;min-height:0;font-size:11px;color:var(--muted);display:grid;justify-items:center;gap:3px}
+nav button i{font-size:19px;font-style:normal;line-height:1}
+nav button[aria-current=page]{color:var(--acc)}
+.empty{color:var(--muted);font-size:14px;padding:14px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:#16324a;border:1px solid #2c5b80;color:#e6f4ff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+
+.tree .rt{fill:none;stroke:#283f52;stroke-width:9px;stroke-linecap:round}
+.tree .tk{fill:url(#bark);stroke:none}
+.tree .ln{fill:none;stroke:#3d5a72;stroke-linecap:round;transition:stroke .45s ease}
+.tree .fl .ln{stroke:#33495d}
+.tree .st{fill:none;stroke:#93aec4;stroke-width:1px;transition:stroke .45s ease,opacity .45s ease;opacity:.55}
+.tree .dt{fill:#93aec4;opacity:.5;transition:fill .45s ease,opacity .45s ease}
+.tree .br .ln{stroke:#5b7f9e}
+.tree g.br.lit .ln{stroke:#c9e3ff;filter:url(#glow)}
+.tree g.br.lit .st{stroke:#cfe6ff;opacity:.9}
+.tree g.br.lit .dt{fill:#e6f4ff;opacity:.95}
+
+.mod{display:grid;gap:6px;width:100%;text-align:left;margin-bottom:11px;padding:14px}
+.mod .row{align-items:baseline}
+.mod b{font-size:16px}
+.pill{font-size:12px;border:1px solid #2c4d6d;background:#0e2033;color:#b7dcfb;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.track{height:5px;background:#132234;border-radius:99px;overflow:hidden;margin-top:3px}
+.track i{display:block;height:100%;background:linear-gradient(90deg,#3d7fb5,#8fd0ff);transition:width .35s ease}
+.rolebtn{display:grid;gap:4px;width:100%;margin-top:11px;padding:15px;text-align:left}
+.rolebtn b{font-size:17px}
+.rolebtn.act{border-color:#3d7fb5;background:#12293d}
+.bcard .price{color:#bcd9f2;font-weight:600}
+.lbrow{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #12202f}
+.lbrow:last-child{border-bottom:0}
+.lbrow .pos{font-size:15px;color:#7aa6c9;font-weight:700}
+.lbrow.me{background:#0d1c2a}
+.lbrow b{font-size:15px}
+.lbrow .num{font-size:13px;color:#bcd9f2;white-space:nowrap}
+.ach{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:12px;border:1px solid #14283a;border-radius:14px;margin-bottom:9px;background:#081220;opacity:.55}
+.ach.on{opacity:1;border-color:#2c5b80;background:#0d1e2e}
+.ach .ico{font-size:20px;line-height:1}
+.ach b{font-size:15px}
+.ach .bonus{color:#8fd0ff;font-size:12px;margin-top:3px;display:block}
+
+.addrow{display:flex;gap:8px;margin:10px 0}
+.addrow input{flex:1;min-width:0}
+.addrow button{white-space:nowrap}
+.ck{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.ck.done{border-color:#2f7d63;background:#0f2a24}
+.ck label{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink);margin:0}
+.ck input[type=checkbox]{width:20px;height:20px;min-height:0;margin:3px 0 0;flex:none;accent-color:var(--good)}
+.ck .meta{color:var(--muted);font-size:12px;margin:6px 0 0 30px}
+.ck .photos{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0 30px}
+.ck .photos img{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ck .acts{display:flex;gap:8px;margin:10px 0 0 30px;flex-wrap:wrap}
+.ck .acts button{padding:6px 10px;min-height:0;font-size:13px;color:var(--muted)}
+.lb{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;padding:16px;z-index:90}
+.lb img{max-width:100%;max-height:100%;border-radius:12px}
+.qtime{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px}
+.qtime .tm{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:42px;text-align:right}
+.qtime .tm.hot{color:var(--bad);font-weight:700}
+.qbar{height:5px;border-radius:99px;background:#132234;overflow:hidden;margin:0 0 12px}
+.qbar i{display:block;height:100%;width:100%;background:var(--acc);border-radius:99px;transition:width .25s linear}
+.qbar.hot i{background:var(--bad)}
+</style>
+</head>
+<body>
+<header><div class="brand">EYWA <small>ACADEMY</small></div><div class="who" id="who">—</div></header>
+
+<main>
+  <section class="view on" id="v-home">
+    <p class="muted" id="course-line">Курс «Корни EYWA» · 17 тем</p>
+    <h1>Дерево знаний</h1>
+    <div class="tree-wrap"><span class="meter" id="meter">0 из 17 тем</span><svg class="tree" viewBox="0 0 720 470" role="img" aria-label="Дерево EYWA: семь ветвей со свисающими светящимися волокнами"><defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><radialGradient id="floor" cx=".5" cy=".5"><stop offset="0" stop-color="#122a44" stop-opacity=".85"/><stop offset="1" stop-color="#060a12" stop-opacity="0"/></radialGradient><linearGradient id="bark" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1a2d3f"/><stop offset="1" stop-color="#4a6c8b"/></linearGradient></defs><ellipse cx="360" cy="450" rx="300" ry="52" fill="url(#floor)"/><path class="rt" d="M349 394Q305 435 260 441"/><path class="rt" d="M350 394Q309 435 267 443"/><path class="rt" d="M351 394Q317 435 281 445"/><path class="rt" d="M369 394Q403 435 439 445"/><path class="rt" d="M370 394Q411 435 453 443"/><path class="rt" d="M371 394Q415 435 460 441"/><path class="rt" d="M360 394Q360 435 360 448"/><path class="tk" d="M333 432C339 362 345 246 349 236L371 232C376 248 382 362 388 432Z"/><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M340 238C259 164 164 184 114 192"/><path class="st" d="M334 232Q336 256 338 273"/><path class="st" d="M334 232Q339 243 343 251"/><path class="st" d="M328 227Q331 302 335 356"/><circle class="dt" cx="335" cy="356" r="1.9"/><path class="st" d="M322 223Q319 269 317 303"/><circle class="dt" cx="317" cy="303" r="1.5"/><path class="st" d="M316 218Q319 291 322 343"/><path class="st" d="M316 218Q321 266 327 298"/><path class="st" d="M309 214Q308 270 306 311"/><path class="st" d="M309 214Q308 245 306 265"/><path class="st" d="M297 207Q298 235 301 255"/><path class="st" d="M297 207Q296 230 296 245"/><path class="st" d="M290 204Q289 229 287 247"/><path class="st" d="M290 204Q291 226 292 240"/><path class="st" d="M252 190Q251 229 249 258"/><path class="st" d="M246 189Q245 256 245 304"/><path class="st" d="M246 189Q243 233 241 262"/><path class="st" d="M240 187Q238 233 235 266"/><path class="st" d="M240 187Q236 212 232 228"/><path class="st" d="M234 186Q235 247 236 290"/><path class="st" d="M234 186Q236 223 238 247"/><path class="st" d="M227 185Q230 248 233 294"/><path class="st" d="M221 185Q218 225 215 254"/><path class="st" d="M209 184Q209 251 209 299"/><path class="st" d="M209 184Q211 223 213 249"/><path class="st" d="M203 184Q206 206 209 223"/><path class="st" d="M203 184Q203 196 203 204"/><circle class="dt" cx="209" cy="223" r="1.9"/><path class="st" d="M197 183Q200 227 203 258"/><path class="st" d="M192 183Q190 225 188 255"/><path class="st" d="M192 183Q189 206 186 221"/><path class="st" d="M180 184Q181 207 183 223"/><path class="st" d="M180 184Q181 202 182 215"/><path class="st" d="M169 184Q167 221 164 248"/><path class="st" d="M164 185Q166 225 167 254"/><path class="st" d="M164 185Q167 213 169 231"/><path class="st" d="M159 185Q161 218 163 241"/><circle class="dt" cx="163" cy="241" r="1.5"/><path class="st" d="M154 186Q151 248 149 294"/><path class="st" d="M154 186Q151 237 149 270"/><path class="st" d="M149 187Q146 239 142 276"/><path class="st" d="M144 187Q146 230 148 260"/><path class="st" d="M139 188Q137 221 134 244"/><path class="st" d="M139 188Q137 215 135 233"/><path class="st" d="M135 189Q135 236 135 271"/><circle class="dt" cx="135" cy="271" r="2.3"/><path class="st" d="M130 190Q133 248 137 290"/><path class="st" d="M130 190Q129 237 129 269"/><path class="st" d="M126 190Q124 257 123 305"/><path class="st" d="M126 190Q122 222 119 244"/><path class="st" d="M122 191Q125 237 128 271"/><path class="st" d="M122 191Q122 215 122 232"/><path class="st" d="M118 192Q118 250 118 292"/><path class="st" d="M114 192Q112 264 109 316"/><path class="st" d="M114 192Q116 237 117 267"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M344 235C277 161 199 128 158 136"/><path class="st" d="M339 229Q336 288 333 330"/><path class="st" d="M339 229Q337 280 334 313"/><path class="st" d="M334 224Q335 278 336 317"/><path class="st" d="M334 224Q334 264 335 291"/><path class="st" d="M329 219Q327 259 325 288"/><path class="st" d="M318 209Q320 264 323 304"/><path class="st" d="M318 209Q322 249 326 275"/><path class="st" d="M313 204Q315 251 316 285"/><path class="st" d="M313 204Q316 228 319 243"/><path class="st" d="M308 200Q306 252 303 289"/><circle class="dt" cx="303" cy="289" r="1.5"/><path class="st" d="M303 195Q304 255 305 298"/><path class="st" d="M303 195Q306 245 310 278"/><path class="st" d="M298 191Q300 262 304 313"/><path class="st" d="M298 191Q298 234 298 263"/><circle class="dt" cx="304" cy="313" r="1.5"/><path class="st" d="M287 183Q288 249 290 297"/><circle class="dt" cx="290" cy="297" r="2.3"/><path class="st" d="M282 179Q284 244 287 292"/><path class="st" d="M282 179Q288 218 293 243"/><circle class="dt" cx="287" cy="292" r="2.3"/><path class="st" d="M272 172Q270 246 267 300"/><path class="st" d="M272 172Q267 208 262 231"/><path class="st" d="M266 169Q265 224 263 265"/><path class="st" d="M266 169Q267 207 268 233"/><path class="st" d="M261 166Q258 197 255 220"/><path class="st" d="M256 163Q259 225 262 271"/><path class="st" d="M251 160Q251 216 250 256"/><path class="st" d="M246 157Q244 191 241 216"/><path class="st" d="M241 155Q243 196 244 226"/><path class="st" d="M241 155Q243 177 244 192"/><path class="st" d="M236 152Q234 202 232 238"/><path class="st" d="M236 152Q234 184 232 206"/><path class="st" d="M231 150Q232 208 234 251"/><path class="st" d="M231 150Q235 179 240 198"/><path class="st" d="M222 146Q221 185 221 213"/><path class="st" d="M217 144Q219 204 222 247"/><path class="st" d="M213 143Q210 170 206 190"/><path class="st" d="M213 143Q211 162 210 175"/><circle class="dt" cx="206" cy="190" r="1.9"/><path class="st" d="M204 140Q206 184 209 215"/><path class="st" d="M199 139Q199 203 198 250"/><path class="st" d="M199 139Q195 176 190 200"/><path class="st" d="M195 138Q194 212 193 266"/><path class="st" d="M195 138Q191 174 186 198"/><path class="st" d="M191 137Q191 165 191 185"/><path class="st" d="M191 137Q186 155 182 167"/><path class="st" d="M187 136Q186 202 186 249"/><path class="st" d="M187 136Q187 187 187 220"/><path class="st" d="M179 135Q182 178 185 208"/><path class="st" d="M179 135Q179 157 179 172"/><path class="st" d="M175 135Q176 180 177 213"/><path class="st" d="M175 135Q176 169 177 191"/><path class="st" d="M168 135Q171 180 175 212"/><path class="st" d="M164 135Q164 175 163 203"/><path class="st" d="M164 135Q164 169 163 192"/><path class="st" d="M161 136Q162 177 162 207"/><path class="st" d="M158 136Q160 202 163 249"/><path class="st" d="M158 136Q158 169 157 192"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M351 239C312 165 268 106 244 114"/><path class="st" d="M348 234Q349 316 351 375"/><path class="st" d="M348 234Q352 295 356 336"/><path class="st" d="M342 223Q344 256 347 280"/><path class="st" d="M339 218Q339 252 338 277"/><path class="st" d="M339 218Q338 236 337 249"/><path class="st" d="M333 207Q331 265 328 307"/><circle class="dt" cx="328" cy="307" r="1.5"/><path class="st" d="M327 197Q329 266 331 316"/><path class="st" d="M324 192Q327 257 329 304"/><path class="st" d="M318 183Q321 234 325 271"/><circle class="dt" cx="325" cy="271" r="2.3"/><path class="st" d="M315 178Q318 227 321 263"/><path class="st" d="M312 174Q312 222 312 257"/><path class="st" d="M309 169Q309 211 310 241"/><path class="st" d="M309 169Q306 200 302 220"/><path class="st" d="M306 165Q308 229 309 276"/><path class="st" d="M301 157Q299 238 296 296"/><path class="st" d="M301 157Q296 220 291 262"/><circle class="dt" cx="296" cy="296" r="1.5"/><path class="st" d="M298 153Q295 228 292 282"/><path class="st" d="M292 146Q292 196 293 232"/><path class="st" d="M286 139Q286 201 286 246"/><path class="st" d="M286 139Q289 173 291 195"/><path class="st" d="M284 136Q287 167 291 189"/><path class="st" d="M281 133Q280 173 280 201"/><path class="st" d="M281 133Q279 152 277 165"/><path class="st" d="M278 131Q275 174 272 206"/><path class="st" d="M273 126Q274 201 275 255"/><circle class="dt" cx="275" cy="255" r="2.3"/><path class="st" d="M270 123Q269 150 267 169"/><path class="st" d="M270 123Q270 145 269 160"/><path class="st" d="M268 121Q270 161 272 190"/><path class="st" d="M265 120Q265 181 264 226"/><path class="st" d="M263 118Q262 194 260 249"/><circle class="dt" cx="260" cy="249" r="1.5"/><path class="st" d="M261 117Q263 195 266 251"/><path class="st" d="M258 116Q260 149 262 174"/><path class="st" d="M258 116Q259 141 260 159"/><path class="st" d="M256 115Q257 194 258 251"/><path class="st" d="M256 115Q254 170 251 207"/><path class="st" d="M254 114Q257 164 260 200"/><path class="st" d="M252 113Q253 141 255 161"/><path class="st" d="M252 113Q252 127 252 135"/><path class="st" d="M250 113Q247 186 243 239"/><path class="st" d="M250 113Q242 175 235 216"/><path class="st" d="M248 113Q249 196 250 256"/><path class="st" d="M246 113Q243 187 240 241"/><path class="st" d="M244 114Q243 182 242 231"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M360 243C360 169 360 87 360 95"/><path class="st" d="M360 238Q361 275 362 302"/><path class="st" d="M360 232Q360 273 360 303"/><path class="st" d="M360 210Q359 271 358 315"/><path class="st" d="M360 204Q357 275 353 327"/><circle class="dt" cx="353" cy="327" r="1.5"/><path class="st" d="M360 199Q358 240 355 270"/><path class="st" d="M360 199Q359 233 357 256"/><path class="st" d="M360 193Q361 235 362 265"/><path class="st" d="M360 188Q360 269 359 328"/><path class="st" d="M360 183Q359 249 359 297"/><path class="st" d="M360 183Q358 232 356 265"/><path class="st" d="M360 177Q359 233 357 273"/><path class="st" d="M360 177Q356 223 352 254"/><path class="st" d="M360 172Q362 208 363 234"/><path class="st" d="M360 167Q357 211 354 243"/><path class="st" d="M360 162Q361 219 363 260"/><path class="st" d="M360 162Q358 197 356 221"/><path class="st" d="M360 157Q357 221 353 268"/><path class="st" d="M360 138Q361 209 362 260"/><path class="st" d="M360 134Q359 190 359 230"/><path class="st" d="M360 134Q356 167 351 190"/><path class="st" d="M360 126Q362 206 364 264"/><path class="st" d="M360 122Q362 184 364 229"/><circle class="dt" cx="364" cy="229" r="1.5"/><path class="st" d="M360 112Q362 157 365 189"/><path class="st" d="M360 110Q358 152 355 183"/><path class="st" d="M360 110Q356 133 352 148"/><path class="st" d="M360 107Q359 165 357 207"/><path class="st" d="M360 107Q358 138 356 159"/><path class="st" d="M360 104Q362 174 364 224"/><path class="st" d="M360 104Q359 146 357 174"/><path class="st" d="M360 100Q359 127 358 147"/><path class="st" d="M360 99Q358 180 355 240"/><path class="st" d="M360 99Q360 157 359 196"/><path class="st" d="M360 97Q358 155 356 197"/><path class="st" d="M360 96Q358 160 354 206"/><path class="st" d="M360 96Q357 136 353 162"/><path class="st" d="M360 95Q363 164 367 214"/><path class="st" d="M360 95Q359 131 358 154"/><path class="st" d="M360 94Q363 164 367 214"/><path class="st" d="M360 94Q364 141 368 172"/><path class="st" d="M360 95Q362 154 364 197"/><path class="st" d="M360 95Q360 176 361 235"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M369 239C408 165 452 86 476 94"/><path class="st" d="M372 234Q374 266 376 290"/><path class="st" d="M375 228Q378 284 381 324"/><path class="st" d="M378 222Q375 285 372 330"/><path class="st" d="M378 222Q375 269 373 299"/><path class="st" d="M384 211Q385 284 387 336"/><path class="st" d="M384 211Q383 260 382 293"/><path class="st" d="M387 206Q385 247 382 277"/><circle class="dt" cx="382" cy="277" r="2.3"/><path class="st" d="M390 200Q390 264 391 310"/><path class="st" d="M393 195Q395 250 398 290"/><path class="st" d="M399 184Q399 252 400 301"/><path class="st" d="M405 174Q404 201 403 220"/><path class="st" d="M405 174Q407 194 409 208"/><path class="st" d="M411 163Q408 216 404 254"/><path class="st" d="M411 163Q410 192 409 210"/><path class="st" d="M414 158Q412 197 410 224"/><path class="st" d="M414 158Q414 180 414 195"/><path class="st" d="M417 154Q419 236 421 295"/><path class="st" d="M420 149Q420 219 420 269"/><path class="st" d="M420 149Q423 190 427 218"/><path class="st" d="M422 144Q420 211 418 260"/><path class="st" d="M422 144Q421 193 419 226"/><path class="st" d="M425 140Q424 220 423 278"/><path class="st" d="M425 140Q426 196 426 234"/><path class="st" d="M428 136Q429 201 429 248"/><path class="st" d="M428 136Q427 170 427 193"/><circle class="dt" cx="429" cy="248" r="1.9"/><path class="st" d="M431 131Q433 187 435 226"/><path class="st" d="M431 131Q433 161 435 181"/><path class="st" d="M434 128Q437 174 441 207"/><path class="st" d="M437 124Q437 153 439 174"/><path class="st" d="M437 124Q435 147 433 163"/><circle class="dt" cx="439" cy="174" r="1.5"/><path class="st" d="M442 117Q442 189 442 241"/><path class="st" d="M442 117Q440 154 438 179"/><circle class="dt" cx="442" cy="241" r="1.9"/><path class="st" d="M445 113Q445 165 445 202"/><circle class="dt" cx="445" cy="202" r="1.9"/><path class="st" d="M452 105Q452 153 452 188"/><path class="st" d="M457 101Q456 150 456 186"/><path class="st" d="M457 101Q456 137 455 161"/><circle class="dt" cx="456" cy="186" r="2.3"/><path class="st" d="M460 99Q462 149 465 186"/><path class="st" d="M464 96Q462 168 461 220"/><path class="st" d="M466 95Q464 150 462 191"/><path class="st" d="M466 95Q459 127 453 149"/><path class="st" d="M468 94Q468 124 467 146"/><path class="st" d="M468 94Q464 116 459 132"/><path class="st" d="M470 93Q467 153 463 196"/><path class="st" d="M470 93Q464 139 458 169"/><path class="st" d="M472 93Q469 140 466 175"/><circle class="dt" cx="466" cy="175" r="1.9"/><path class="st" d="M474 93Q475 163 475 214"/><path class="st" d="M476 94Q475 141 473 176"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M378 238C452 164 539 125 585 133"/><path class="st" d="M384 233Q382 271 381 300"/><circle class="dt" cx="381" cy="300" r="2.3"/><path class="st" d="M389 227Q390 265 390 292"/><path class="st" d="M395 222Q395 296 395 350"/><path class="st" d="M395 222Q393 260 391 285"/><path class="st" d="M401 217Q401 295 402 352"/><path class="st" d="M406 212Q405 267 402 306"/><path class="st" d="M412 207Q415 278 419 329"/><path class="st" d="M412 207Q412 266 411 305"/><path class="st" d="M418 202Q416 236 414 260"/><path class="st" d="M418 202Q412 230 405 249"/><path class="st" d="M424 198Q423 275 423 331"/><path class="st" d="M430 194Q426 232 423 259"/><path class="st" d="M430 194Q428 223 426 242"/><path class="st" d="M435 189Q437 215 438 234"/><path class="st" d="M447 181Q448 260 450 316"/><path class="st" d="M447 181Q444 244 441 286"/><path class="st" d="M453 177Q455 205 459 226"/><path class="st" d="M458 174Q458 252 458 309"/><path class="st" d="M464 170Q462 215 459 247"/><path class="st" d="M464 170Q463 191 462 206"/><circle class="dt" cx="459" cy="247" r="2.3"/><path class="st" d="M470 167Q470 191 470 209"/><path class="st" d="M470 167Q473 185 477 197"/><path class="st" d="M476 163Q478 197 481 222"/><path class="st" d="M481 160Q480 198 478 225"/><path class="st" d="M487 157Q487 183 488 201"/><circle class="dt" cx="488" cy="201" r="1.9"/><path class="st" d="M498 152Q498 220 499 268"/><path class="st" d="M503 150Q503 200 503 237"/><path class="st" d="M503 150Q504 177 505 195"/><path class="st" d="M509 147Q507 220 506 272"/><path class="st" d="M509 147Q508 181 507 204"/><circle class="dt" cx="506" cy="272" r="2.3"/><path class="st" d="M519 143Q522 168 525 187"/><path class="st" d="M519 143Q520 160 521 171"/><path class="st" d="M524 141Q523 177 521 202"/><path class="st" d="M524 141Q521 163 518 177"/><path class="st" d="M534 138Q536 191 538 229"/><path class="st" d="M534 138Q533 175 532 200"/><path class="st" d="M544 135Q544 209 544 262"/><circle class="dt" cx="544" cy="262" r="2.3"/><path class="st" d="M548 134Q546 160 542 179"/><path class="st" d="M553 134Q556 202 559 252"/><path class="st" d="M553 134Q553 168 553 192"/><path class="st" d="M557 133Q559 182 562 217"/><path class="st" d="M557 133Q561 159 565 176"/><path class="st" d="M562 132Q560 159 558 178"/><path class="st" d="M570 132Q572 195 574 240"/><path class="st" d="M570 132Q569 168 568 192"/><path class="st" d="M574 132Q573 166 572 190"/><path class="st" d="M578 132Q578 170 578 198"/><path class="st" d="M578 132Q576 153 573 167"/><path class="st" d="M581 132Q580 178 578 211"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M382 234C475 160 582 180 639 188"/><path class="st" d="M403 219Q406 294 408 348"/><path class="st" d="M403 219Q407 255 411 279"/><path class="st" d="M410 214Q410 248 410 272"/><path class="st" d="M410 214Q412 234 413 246"/><path class="st" d="M418 210Q415 241 412 263"/><circle class="dt" cx="412" cy="263" r="1.9"/><path class="st" d="M425 206Q426 245 427 273"/><path class="st" d="M432 203Q429 275 425 327"/><circle class="dt" cx="425" cy="327" r="1.9"/><path class="st" d="M439 200Q438 244 437 276"/><path class="st" d="M439 200Q436 237 434 261"/><circle class="dt" cx="437" cy="276" r="1.9"/><path class="st" d="M446 197Q443 242 440 275"/><path class="st" d="M446 197Q440 224 435 242"/><path class="st" d="M453 194Q451 250 448 291"/><path class="st" d="M453 194Q451 240 448 270"/><path class="st" d="M461 192Q460 259 459 308"/><path class="st" d="M461 192Q457 241 453 274"/><path class="st" d="M468 190Q470 242 472 280"/><path class="st" d="M475 188Q476 239 477 276"/><path class="st" d="M482 186Q485 216 488 237"/><path class="st" d="M482 186Q486 209 490 225"/><path class="st" d="M489 185Q492 258 496 311"/><path class="st" d="M496 183Q494 248 490 296"/><path class="st" d="M510 181Q511 238 511 279"/><path class="st" d="M510 181Q506 230 502 263"/><circle class="dt" cx="511" cy="279" r="1.9"/><path class="st" d="M517 181Q518 253 519 305"/><path class="st" d="M517 181Q521 232 525 267"/><path class="st" d="M524 180Q524 211 523 233"/><path class="st" d="M524 180Q521 197 519 209"/><path class="st" d="M531 180Q533 217 537 244"/><path class="st" d="M538 179Q536 249 533 299"/><path class="st" d="M538 179Q535 228 533 260"/><path class="st" d="M544 179Q545 221 547 251"/><path class="st" d="M544 179Q545 213 547 235"/><path class="st" d="M551 179Q549 225 548 258"/><path class="st" d="M564 180Q566 235 568 276"/><path class="st" d="M576 180Q575 229 574 265"/><path class="st" d="M582 181Q579 240 576 283"/><path class="st" d="M582 181Q578 221 574 247"/><path class="st" d="M588 181Q588 219 588 246"/><path class="st" d="M594 182Q593 224 592 255"/><path class="st" d="M594 182Q590 216 586 239"/><path class="st" d="M599 183Q598 244 596 288"/><path class="st" d="M599 183Q596 232 592 265"/><path class="st" d="M605 183Q607 239 609 280"/><path class="st" d="M610 184Q612 251 614 299"/><path class="st" d="M615 185Q618 249 622 296"/><circle class="dt" cx="622" cy="296" r="1.5"/><path class="st" d="M620 185Q623 225 626 254"/><circle class="dt" cx="626" cy="254" r="1.9"/><path class="st" d="M625 186Q626 247 627 291"/><path class="st" d="M625 186Q627 226 628 253"/><circle class="dt" cx="627" cy="291" r="1.9"/><path class="st" d="M630 187Q629 261 627 314"/><path class="st" d="M630 187Q630 237 629 271"/><path class="st" d="M634 187Q636 224 639 251"/><path class="st" d="M634 187Q637 213 640 231"/><path class="st" d="M639 188Q640 248 641 291"/><path class="st" d="M639 188Q642 232 645 261"/></g><g class="fl"><path class="ln f" style="stroke-width:2.0" d="M382 236C476 162 584 210 641 218"/><path class="st" d="M390 231Q390 266 390 290"/><path class="st" d="M397 226Q397 282 398 322"/><path class="st" d="M397 226Q395 263 393 287"/><path class="st" d="M404 222Q403 247 403 266"/><path class="st" d="M404 222Q407 244 411 259"/><path class="st" d="M418 214Q419 252 421 279"/><path class="st" d="M440 205Q438 264 437 306"/><path class="st" d="M440 205Q438 238 436 261"/><path class="st" d="M447 203Q448 269 450 317"/><path class="st" d="M454 201Q454 273 453 324"/><path class="st" d="M461 200Q462 247 462 281"/><path class="st" d="M461 200Q457 225 453 243"/><circle class="dt" cx="462" cy="281" r="1.5"/><path class="st" d="M469 198Q467 253 464 292"/><circle class="dt" cx="464" cy="292" r="1.5"/><path class="st" d="M483 197Q480 238 477 269"/><path class="st" d="M490 196Q488 262 486 310"/><path class="st" d="M490 196Q486 250 481 286"/><path class="st" d="M497 196Q497 237 497 267"/><path class="st" d="M497 196Q502 228 506 249"/><circle class="dt" cx="497" cy="267" r="1.9"/><path class="st" d="M504 196Q502 246 500 282"/><path class="st" d="M512 196Q514 228 517 252"/><path class="st" d="M518 196Q519 243 519 277"/><path class="st" d="M518 196Q523 229 527 251"/><path class="st" d="M525 196Q525 235 525 262"/><path class="st" d="M525 196Q523 218 520 233"/><circle class="dt" cx="525" cy="262" r="1.9"/><path class="st" d="M532 197Q534 241 535 273"/><path class="st" d="M539 198Q538 232 537 256"/><path class="st" d="M539 198Q541 214 544 225"/><path class="st" d="M546 199Q549 241 552 271"/><path class="st" d="M552 200Q553 230 553 253"/><path class="st" d="M565 202Q566 244 567 274"/><path class="st" d="M572 203Q571 255 571 293"/><path class="st" d="M572 203Q569 231 566 249"/><path class="st" d="M578 204Q580 255 583 292"/><path class="st" d="M578 204Q583 248 589 277"/><path class="st" d="M590 207Q590 256 590 291"/><path class="st" d="M590 207Q590 244 591 268"/><path class="st" d="M596 208Q594 261 592 300"/><path class="st" d="M601 210Q600 260 598 296"/><path class="st" d="M607 211Q610 251 614 280"/><circle class="dt" cx="614" cy="280" r="1.9"/><path class="st" d="M612 212Q612 238 612 257"/><path class="st" d="M612 212Q612 232 613 245"/><path class="st" d="M623 215Q624 281 627 329"/><path class="st" d="M623 215Q624 271 626 308"/><path class="st" d="M628 216Q630 264 632 298"/><path class="st" d="M628 216Q632 244 637 263"/><path class="st" d="M637 217Q635 290 633 342"/><path class="st" d="M641 218Q642 291 644 344"/><circle class="dt" cx="644" cy="344" r="1.9"/></g><g class="br" id="br1"><path class="ln m" style="stroke-width:4.6" d="M339 234C250 160 147 210 92 218"/><path class="st" d="M325 223Q328 271 331 306"/><path class="st" d="M325 223Q328 258 332 281"/><circle class="dt" cx="331" cy="306" r="1.9"/><path class="st" d="M318 219Q321 290 325 342"/><path class="st" d="M318 219Q319 254 319 277"/><path class="st" d="M298 208Q300 266 302 308"/><path class="st" d="M291 205Q293 239 295 263"/><path class="st" d="M277 201Q274 240 271 269"/><circle class="dt" cx="271" cy="269" r="1.9"/><path class="st" d="M270 199Q270 240 270 270"/><path class="st" d="M270 199Q270 234 269 257"/><circle class="dt" cx="270" cy="270" r="2.3"/><path class="st" d="M263 197Q262 259 259 304"/><path class="st" d="M250 195Q250 265 250 315"/><path class="st" d="M243 195Q241 220 239 238"/><path class="st" d="M236 194Q237 265 239 316"/><path class="st" d="M236 194Q235 247 235 282"/><path class="st" d="M229 194Q230 254 230 298"/><path class="st" d="M229 194Q233 232 237 257"/><path class="st" d="M223 194Q224 242 226 277"/><path class="st" d="M216 194Q218 252 221 293"/><path class="st" d="M216 194Q222 230 228 253"/><path class="st" d="M209 195Q211 266 213 317"/><path class="st" d="M209 195Q212 228 215 250"/><circle class="dt" cx="213" cy="317" r="1.5"/><path class="st" d="M203 195Q200 234 197 262"/><circle class="dt" cx="197" cy="262" r="1.5"/><path class="st" d="M196 196Q198 258 200 304"/><path class="st" d="M190 197Q189 257 189 301"/><path class="st" d="M190 197Q193 235 197 260"/><path class="st" d="M177 199Q175 255 172 296"/><path class="st" d="M171 200Q169 273 166 325"/><path class="st" d="M165 201Q162 223 158 240"/><path class="st" d="M165 201Q161 217 156 228"/><path class="st" d="M159 203Q159 232 159 253"/><path class="st" d="M159 203Q155 223 152 236"/><path class="st" d="M153 204Q154 249 156 282"/><path class="st" d="M141 207Q143 266 145 309"/><path class="st" d="M136 208Q136 232 136 250"/><path class="st" d="M136 208Q137 220 138 228"/><path class="st" d="M130 209Q128 232 126 248"/><path class="st" d="M125 211Q125 242 125 264"/><path class="st" d="M115 213Q117 287 120 340"/><path class="st" d="M110 214Q107 284 104 334"/><path class="st" d="M105 216Q107 275 108 318"/><path class="st" d="M105 216Q109 254 112 280"/><path class="st" d="M101 217Q102 241 102 259"/><path class="st" d="M101 217Q105 230 109 239"/><path class="st" d="M97 217Q99 272 102 311"/><path class="st" d="M97 217Q100 256 104 282"/><path class="st" d="M92 218Q90 243 88 262"/></g><g class="br" id="br2"><path class="ln m" style="stroke-width:4.6" d="M341 242C261 168 167 162 118 170"/><path class="st" d="M335 237Q338 265 341 285"/><path class="st" d="M329 232Q328 306 326 361"/><path class="st" d="M329 232Q325 268 321 293"/><path class="st" d="M322 227Q321 296 318 347"/><path class="st" d="M322 227Q320 263 318 287"/><path class="st" d="M316 222Q317 255 318 278"/><path class="st" d="M310 218Q313 258 316 287"/><circle class="dt" cx="316" cy="287" r="2.3"/><path class="st" d="M298 209Q296 244 294 269"/><path class="st" d="M291 206Q294 271 297 318"/><path class="st" d="M291 206Q294 247 296 275"/><path class="st" d="M285 202Q286 233 286 256"/><path class="st" d="M285 202Q288 219 290 230"/><path class="st" d="M279 199Q278 250 278 287"/><path class="st" d="M279 199Q279 228 279 248"/><path class="st" d="M273 195Q272 272 272 327"/><circle class="dt" cx="272" cy="327" r="1.9"/><path class="st" d="M260 190Q259 225 257 250"/><circle class="dt" cx="257" cy="250" r="1.9"/><path class="st" d="M254 187Q251 250 248 296"/><path class="st" d="M254 187Q253 225 252 250"/><path class="st" d="M248 185Q246 212 245 232"/><path class="st" d="M248 185Q247 208 246 224"/><path class="st" d="M242 183Q243 219 245 245"/><path class="st" d="M236 181Q233 228 230 262"/><path class="st" d="M218 175Q217 227 215 264"/><path class="st" d="M212 174Q211 214 209 242"/><path class="st" d="M206 173Q209 248 213 303"/><path class="st" d="M200 172Q202 224 203 261"/><circle class="dt" cx="203" cy="261" r="2.3"/><path class="st" d="M195 171Q192 237 190 285"/><path class="st" d="M184 169Q183 215 183 248"/><path class="st" d="M184 169Q184 204 184 227"/><path class="st" d="M178 169Q179 239 179 289"/><path class="st" d="M178 169Q179 209 180 236"/><path class="st" d="M173 168Q175 231 178 277"/><path class="st" d="M168 168Q169 200 170 224"/><path class="st" d="M168 168Q171 187 174 200"/><circle class="dt" cx="170" cy="224" r="1.9"/><path class="st" d="M157 168Q158 195 158 216"/><path class="st" d="M157 168Q154 185 150 197"/><path class="st" d="M152 168Q151 203 150 229"/><path class="st" d="M152 168Q151 199 150 219"/><path class="st" d="M148 168Q145 197 142 218"/><path class="st" d="M148 168Q146 193 145 209"/><circle class="dt" cx="142" cy="218" r="1.9"/><path class="st" d="M143 168Q141 215 138 249"/><path class="st" d="M134 168Q132 238 129 289"/><path class="st" d="M130 169Q131 230 132 274"/><path class="st" d="M130 169Q132 202 134 224"/><path class="st" d="M126 169Q125 218 125 253"/><path class="st" d="M126 169Q123 195 120 212"/><path class="st" d="M122 170Q121 226 120 266"/><path class="st" d="M118 170Q118 227 117 268"/></g><g class="br" id="br3"><path class="ln m" style="stroke-width:4.6" d="M346 240C290 166 225 104 190 112"/><path class="st" d="M342 235Q345 293 348 335"/><path class="st" d="M338 229Q335 260 331 283"/><path class="st" d="M334 224Q335 291 336 340"/><path class="st" d="M325 213Q322 243 319 264"/><path class="st" d="M316 203Q315 240 314 266"/><path class="st" d="M316 203Q319 220 321 231"/><path class="st" d="M312 198Q309 258 305 302"/><path class="st" d="M312 198Q305 231 299 254"/><path class="st" d="M308 193Q307 264 307 316"/><path class="st" d="M299 183Q297 257 295 310"/><path class="st" d="M294 178Q296 233 298 273"/><path class="st" d="M294 178Q296 215 298 240"/><path class="st" d="M290 174Q287 238 284 285"/><path class="st" d="M290 174Q283 230 276 267"/><path class="st" d="M286 169Q286 196 287 216"/><path class="st" d="M286 169Q287 190 289 204"/><path class="st" d="M281 165Q278 230 274 277"/><path class="st" d="M281 165Q276 207 270 236"/><path class="st" d="M277 161Q277 196 277 222"/><path class="st" d="M277 161Q274 182 270 195"/><circle class="dt" cx="277" cy="222" r="1.5"/><path class="st" d="M273 157Q273 195 274 223"/><path class="st" d="M273 157Q272 176 272 188"/><path class="st" d="M269 153Q268 183 267 205"/><path class="st" d="M269 153Q264 179 260 196"/><path class="st" d="M264 149Q266 187 269 214"/><circle class="dt" cx="269" cy="214" r="1.9"/><path class="st" d="M260 145Q261 196 261 233"/><path class="st" d="M260 145Q261 189 262 218"/><path class="st" d="M256 142Q258 220 261 276"/><circle class="dt" cx="261" cy="276" r="1.5"/><path class="st" d="M252 138Q250 183 248 215"/><path class="st" d="M248 135Q248 188 248 226"/><path class="st" d="M244 132Q241 171 237 199"/><circle class="dt" cx="237" cy="199" r="1.9"/><path class="st" d="M240 129Q241 178 242 213"/><path class="st" d="M240 129Q238 170 236 197"/><path class="st" d="M236 127Q233 177 230 213"/><path class="st" d="M232 124Q230 184 227 228"/><path class="st" d="M229 122Q230 186 231 233"/><path class="st" d="M229 122Q231 177 233 213"/><path class="st" d="M225 120Q226 200 227 257"/><path class="st" d="M221 118Q221 186 221 236"/><path class="st" d="M218 116Q217 182 217 230"/><path class="st" d="M218 116Q219 165 220 197"/><path class="st" d="M214 115Q216 190 218 244"/><path class="st" d="M211 114Q208 168 204 208"/><path class="st" d="M208 113Q206 182 204 233"/><path class="st" d="M205 112Q206 139 208 158"/><path class="st" d="M202 111Q201 155 201 186"/><path class="st" d="M202 111Q205 146 208 170"/><path class="st" d="M193 111Q195 173 198 217"/><path class="st" d="M193 111Q192 165 191 201"/><circle class="dt" cx="198" cy="217" r="1.9"/><path class="st" d="M190 112Q188 188 186 242"/><path class="st" d="M190 112Q191 162 191 196"/></g><g class="br" id="br4"><path class="ln m" style="stroke-width:4.6" d="M355 243C336 169 314 78 302 86"/><path class="st" d="M354 238Q355 323 356 384"/><path class="st" d="M352 232Q350 260 347 280"/><path class="st" d="M351 227Q349 271 347 303"/><path class="st" d="M350 221Q348 274 346 312"/><path class="st" d="M350 221Q351 257 352 282"/><path class="st" d="M348 215Q351 250 354 276"/><path class="st" d="M348 215Q353 238 359 254"/><path class="st" d="M347 209Q349 254 351 287"/><path class="st" d="M344 198Q344 256 344 298"/><path class="st" d="M344 198Q347 231 351 253"/><path class="st" d="M341 186Q343 267 346 325"/><path class="st" d="M341 186Q345 234 350 266"/><circle class="dt" cx="346" cy="325" r="1.5"/><path class="st" d="M338 175Q339 246 342 298"/><path class="st" d="M336 170Q338 196 341 215"/><path class="st" d="M335 164Q334 213 334 247"/><path class="st" d="M335 164Q332 197 330 219"/><path class="st" d="M333 159Q332 211 331 248"/><path class="st" d="M332 154Q333 182 335 203"/><path class="st" d="M332 154Q335 173 339 185"/><circle class="dt" cx="335" cy="203" r="2.3"/><path class="st" d="M330 149Q328 190 325 220"/><path class="st" d="M329 144Q326 215 323 266"/><path class="st" d="M327 139Q329 175 331 202"/><path class="st" d="M327 139Q331 158 335 170"/><path class="st" d="M326 134Q325 164 323 186"/><path class="st" d="M324 129Q323 160 321 183"/><path class="st" d="M324 129Q324 154 323 170"/><path class="st" d="M323 125Q325 167 327 197"/><path class="st" d="M323 125Q326 147 328 161"/><path class="st" d="M322 121Q321 167 320 200"/><path class="st" d="M322 121Q324 149 326 167"/><path class="st" d="M320 117Q323 177 326 220"/><path class="st" d="M320 117Q327 151 333 174"/><path class="st" d="M319 113Q320 177 320 224"/><path class="st" d="M318 109Q315 180 311 231"/><circle class="dt" cx="311" cy="231" r="1.5"/><path class="st" d="M316 106Q317 145 318 173"/><path class="st" d="M316 106Q315 130 313 146"/><circle class="dt" cx="318" cy="173" r="1.9"/><path class="st" d="M315 102Q314 149 313 183"/><path class="st" d="M315 102Q315 137 315 160"/><path class="st" d="M311 94Q309 133 306 161"/><path class="st" d="M310 92Q313 160 316 210"/><path class="st" d="M310 92Q314 146 318 182"/><path class="st" d="M309 90Q306 138 303 172"/><path class="st" d="M309 90Q307 130 305 157"/><path class="st" d="M308 89Q309 170 311 229"/><path class="st" d="M308 89Q308 158 308 204"/><circle class="dt" cx="311" cy="229" r="1.9"/><path class="st" d="M307 87Q306 147 305 190"/><path class="st" d="M306 86Q306 136 306 172"/><path class="st" d="M306 86Q309 124 312 150"/><path class="st" d="M305 86Q302 113 299 133"/><path class="st" d="M305 86Q300 106 294 119"/><path class="st" d="M303 86Q305 155 308 206"/><path class="st" d="M303 86Q307 134 311 166"/></g><g class="br" id="br5"><path class="ln m" style="stroke-width:4.6" d="M365 240C385 166 409 94 422 102"/><path class="st" d="M368 229Q367 282 366 321"/><path class="st" d="M368 229Q363 270 358 298"/><circle class="dt" cx="366" cy="321" r="2.3"/><path class="st" d="M370 224Q370 305 371 363"/><path class="st" d="M371 218Q371 262 372 294"/><path class="st" d="M373 213Q375 288 377 343"/><path class="st" d="M374 207Q376 273 379 320"/><path class="st" d="M376 202Q375 268 374 316"/><path class="st" d="M381 186Q382 238 385 276"/><path class="st" d="M382 181Q381 220 380 249"/><path class="st" d="M382 181Q381 209 380 227"/><path class="st" d="M384 176Q385 222 387 255"/><path class="st" d="M387 167Q390 203 394 229"/><path class="st" d="M387 167Q393 188 398 202"/><path class="st" d="M388 162Q390 190 392 210"/><path class="st" d="M388 162Q386 182 384 195"/><path class="st" d="M390 157Q392 215 395 257"/><path class="st" d="M392 153Q392 193 392 223"/><path class="st" d="M392 153Q396 187 400 210"/><path class="st" d="M396 140Q397 193 399 231"/><path class="st" d="M398 136Q396 199 394 244"/><path class="st" d="M398 136Q392 180 386 209"/><circle class="dt" cx="394" cy="244" r="1.5"/><path class="st" d="M399 133Q399 173 399 203"/><path class="st" d="M401 129Q404 196 407 244"/><path class="st" d="M402 126Q402 174 403 209"/><path class="st" d="M404 122Q402 153 400 174"/><circle class="dt" cx="400" cy="174" r="1.9"/><path class="st" d="M405 119Q402 181 399 226"/><path class="st" d="M405 119Q398 160 392 186"/><path class="st" d="M406 117Q405 147 403 169"/><path class="st" d="M406 117Q408 142 409 160"/><circle class="dt" cx="403" cy="169" r="1.5"/><path class="st" d="M409 112Q409 138 409 157"/><path class="st" d="M410 110Q412 149 414 178"/><path class="st" d="M412 108Q414 143 416 169"/><path class="st" d="M413 106Q411 188 408 248"/><path class="st" d="M413 106Q407 159 402 195"/><path class="st" d="M414 104Q413 167 412 213"/><path class="st" d="M414 104Q412 156 410 191"/><path class="st" d="M415 103Q413 142 411 170"/><path class="st" d="M416 102Q416 155 416 193"/><path class="st" d="M419 101Q416 174 413 227"/><path class="st" d="M422 102Q419 143 416 173"/><circle class="dt" cx="416" cy="173" r="2.3"/></g><g class="br" id="br6"><path class="ln m" style="stroke-width:4.6" d="M373 233C426 159 487 112 519 120"/><path class="st" d="M381 222Q383 252 386 273"/><path class="st" d="M385 217Q383 289 382 340"/><path class="st" d="M389 212Q388 263 387 299"/><path class="st" d="M389 212Q391 254 394 283"/><path class="st" d="M393 207Q392 278 391 330"/><circle class="dt" cx="391" cy="330" r="1.5"/><path class="st" d="M397 202Q397 245 397 276"/><path class="st" d="M401 197Q400 229 399 252"/><path class="st" d="M401 197Q401 213 400 224"/><path class="st" d="M405 192Q405 267 406 321"/><circle class="dt" cx="406" cy="321" r="1.5"/><path class="st" d="M409 188Q408 228 406 257"/><path class="st" d="M430 167Q429 200 427 224"/><path class="st" d="M430 167Q427 182 424 193"/><path class="st" d="M438 159Q436 205 433 239"/><path class="st" d="M438 159Q439 191 439 212"/><path class="st" d="M442 156Q442 206 442 242"/><path class="st" d="M442 156Q441 188 440 210"/><path class="st" d="M450 149Q450 227 450 283"/><path class="st" d="M450 149Q446 191 442 219"/><path class="st" d="M454 146Q451 213 447 262"/><circle class="dt" cx="447" cy="262" r="1.5"/><path class="st" d="M465 137Q462 218 459 276"/><path class="st" d="M465 137Q459 205 452 251"/><path class="st" d="M469 135Q471 166 473 188"/><path class="st" d="M476 131Q475 165 473 189"/><path class="st" d="M480 129Q481 197 482 246"/><path class="st" d="M480 129Q482 168 483 195"/><path class="st" d="M484 127Q485 187 488 230"/><path class="st" d="M484 127Q486 166 488 191"/><path class="st" d="M487 125Q489 204 490 261"/><path class="st" d="M487 125Q490 172 492 203"/><path class="st" d="M490 124Q492 188 495 234"/><path class="st" d="M494 123Q491 178 487 219"/><path class="st" d="M497 121Q495 174 493 211"/><path class="st" d="M503 120Q504 180 505 224"/><path class="st" d="M506 119Q506 194 507 249"/><path class="st" d="M509 119Q509 173 509 211"/><path class="st" d="M512 119Q509 181 506 226"/><path class="st" d="M514 119Q513 154 511 179"/><path class="st" d="M517 119Q519 197 522 254"/><path class="st" d="M519 120Q517 189 515 240"/><path class="st" d="M519 120Q515 157 511 182"/></g><g class="br" id="br7"><path class="ln m" style="stroke-width:4.6" d="M379 236C459 162 552 164 601 172"/><path class="st" d="M385 230Q384 277 382 311"/><path class="st" d="M385 230Q382 256 379 273"/><path class="st" d="M391 225Q392 256 392 278"/><path class="st" d="M410 211Q407 246 404 271"/><path class="st" d="M410 211Q404 235 399 251"/><path class="st" d="M416 207Q417 250 419 281"/><path class="st" d="M416 207Q415 236 414 255"/><path class="st" d="M422 203Q424 270 425 319"/><path class="st" d="M428 200Q427 275 425 329"/><circle class="dt" cx="425" cy="329" r="1.9"/><path class="st" d="M434 196Q433 221 432 239"/><path class="st" d="M434 196Q436 213 437 224"/><path class="st" d="M447 190Q444 217 440 237"/><path class="st" d="M447 190Q447 211 447 224"/><path class="st" d="M453 188Q451 259 448 310"/><path class="st" d="M459 185Q459 210 459 229"/><path class="st" d="M459 185Q459 199 460 208"/><path class="st" d="M465 183Q463 210 459 230"/><path class="st" d="M471 181Q472 224 473 255"/><path class="st" d="M471 181Q473 218 474 244"/><path class="st" d="M490 176Q487 217 483 247"/><path class="st" d="M502 173Q503 199 504 219"/><path class="st" d="M502 173Q502 193 502 206"/><path class="st" d="M507 172Q508 218 508 252"/><path class="st" d="M513 171Q514 213 516 244"/><path class="st" d="M513 171Q513 196 513 213"/><path class="st" d="M519 170Q521 218 524 252"/><path class="st" d="M519 170Q522 193 525 208"/><circle class="dt" cx="524" cy="252" r="1.5"/><path class="st" d="M530 169Q530 202 529 225"/><path class="st" d="M536 169Q535 231 535 277"/><path class="st" d="M546 168Q545 196 544 217"/><path class="st" d="M552 168Q553 226 555 268"/><path class="st" d="M557 168Q559 245 562 301"/><path class="st" d="M557 168Q559 225 561 264"/><path class="st" d="M562 168Q562 242 563 296"/><path class="st" d="M567 168Q568 224 571 264"/><path class="st" d="M571 169Q571 246 571 302"/><path class="st" d="M576 169Q576 246 575 303"/><path class="st" d="M580 169Q583 220 587 257"/><path class="st" d="M585 170Q587 236 590 284"/><path class="st" d="M589 170Q590 207 592 234"/><path class="st" d="M589 170Q593 196 596 214"/><path class="st" d="M593 171Q592 232 590 276"/><circle class="dt" cx="590" cy="276" r="1.9"/><path class="st" d="M601 172Q599 204 598 226"/><path class="st" d="M601 172Q602 196 603 212"/><circle class="dt" cx="598" cy="226" r="2.3"/></g></svg></div>
+    <div class="row" style="margin:18px 0 4px"><h2 style="margin:0">Тесты</h2><span class="pill" id="role-chip">—</span></div>
+    <p class="muted" id="role-hint"></p>
+    <div id="module-list"></div>
+  </section>
+
+  <section class="view" id="v-module">
+    <div class="row" style="margin-bottom:6px"><button class="ghost" id="mod-back">← К тестам</button><span class="muted" id="mod-count"></span></div>
+    <h2 id="mod-title"></h2>
+    <p class="muted" id="mod-sub"></p>
+    <div id="mod-body"></div>
+  </section>
+
+  <section class="view" id="v-bar">
+    <h1>Алкоголь</h1>
+    <p class="muted">Что это, из чего сделано, за что платит гость, где используется.</p>
+    <div class="row" style="gap:8px;margin:12px 0">
+      <input id="search" type="search" placeholder="Поиск по названию или категории" aria-label="Поиск">
+      <button class="primary" id="add-bottle" style="white-space:nowrap">+ Бутылка</button>
+    </div>
+    <div class="chips" id="cats"></div>
+    <div class="bottles" id="bottle-list"></div>
+    <p class="empty" id="bottle-empty" hidden>Пока пусто. Нажми «+ Бутылка» и добавь первую из бара.</p>
+  </section>
+
+  <section class="view" id="v-shift">
+    <h1>Смена</h1>
+    <p class="muted">Старт-лист открывается первым: что из прошлого меню ещё можно предложить гостю.</p>
+    <div class="chips" id="shift-mode">
+      <button class="chip" data-mode="lists" aria-pressed="true">Старт и стоп</button>
+      <button class="chip" data-mode="check" aria-pressed="false">Чек-лист</button>
+    </div>
+    <div id="shift-lists">
+      <div class="chips" id="shift-tabs">
+        <button class="chip" data-list="start" aria-pressed="true">Старт-лист</button>
+        <button class="chip" data-list="stop" aria-pressed="false">Стоп-лист</button>
+      </div>
+      <div class="row"><p class="muted" id="shift-hint"></p><button class="primary" id="add-shift" style="white-space:nowrap">+ Позиция</button></div>
+      <div id="shift-list"></div>
+    </div>
+    <div id="shift-check" hidden>
+      <div class="chips" id="ck-tabs">
+        <button class="chip" data-list="open" aria-pressed="true">Открытие смены</button>
+        <button class="chip" data-list="close" aria-pressed="false">Закрытие смены</button>
+      </div>
+      <div class="row" style="margin:6px 0">
+        <span class="muted" id="ck-adm-state">Режим персонала: галочки и фото</span>
+        <button class="ghost" id="ck-admin" style="white-space:nowrap">Вход для администратора зала</button>
+      </div>
+      <div class="addrow" id="ck-addrow" hidden>
+        <input id="ck-in" placeholder="Например: проверить кассу">
+        <button id="ck-add">+ Пункт</button>
+      </div>
+      <p class="muted" id="ck-prog"></p>
+      <div id="ck-list"></div>
+      <button class="ghost" id="ck-reset" hidden>Снять все галочки</button>
+    </div>
+  </section>
+
+  <section class="view" id="v-rating">
+    <h1>Рейтинг</h1>
+    <div class="card">
+      <div class="row"><h3 style="margin:0" id="lb-title">Клуб EYWA</h3><span class="pill" id="lb-state">—</span></div>
+      <div id="lb-list"></div>
+      <p class="muted" id="lb-note"></p>
+    </div>
+    <div class="card">
+      <h3>Мой опыт</h3>
+      <p id="me-xp" class="muted"></p>
+      <div class="track"><i id="xp-bar"></i></div>
+      <p class="muted" id="me-rank"></p>
+    </div>
+    <h2>Ачивки</h2>
+    <p class="muted" id="ach-count"></p>
+    <div id="ach-list"></div>
+  </section>
+
+  <section class="view" id="v-admin">
+    <div class="row" style="margin-bottom:6px"><button class="ghost" id="adm-back">← Профиль</button><span class="muted" id="adm-count"></span></div>
+    <h1>Управление тестами</h1>
+    <p class="muted">Свои темы и вопросы добавляются здесь и сразу попадают в тесты. Пустые варианты отбрасываются сами.</p>
+    <button class="primary" id="adm-new-module" style="width:100%;margin-bottom:14px">+ Новая тема</button>
+    <div id="adm-modules"></div>
+  </section>
+
+  <section class="view" id="v-admin-q">
+    <div class="row" style="margin-bottom:6px"><button class="ghost" id="admq-back">← Все темы</button><span class="muted" id="admq-count"></span></div>
+    <h1 id="admq-title"></h1>
+    <p class="muted" id="admq-sub"></p>
+    <button class="primary" id="admq-new" style="width:100%;margin-bottom:14px">+ Новый вопрос</button>
+    <div id="admq-list"></div>
+  </section>
+
+<section class="view" id="v-me">
+    <h1>Профиль</h1>
+    <div class="card"><h3 id="me-name">Гость</h3><p class="muted" id="me-sub"></p><button class="ghost" id="change-name" style="margin-top:8px">Указать имя</button></div>
+    <div class="card">
+      <h3>Тесты и вопросы</h3>
+      <p class="muted">Добавить свою тему или вопрос, поправить формулировку, удалить лишнее.</p>
+      <button class="ghost" id="open-admin">Управление тестами</button>
+    </div>
+    <div class="card">
+      <h3>Роль</h3>
+      <p id="me-role" class="muted">—</p>
+      <button class="ghost" id="change-role">Сменить роль</button>
+    </div>
+    <div class="card">
+      <h3>Ассортимент</h3>
+      <p class="muted">Загрузить в каталог все позиции из карты бара: цены, объёмы, состав коктейлей.</p>
+      <button class="ghost" id="seed">Загрузить ассортимент из меню</button>
+    </div>
+    <div class="card">
+      <h3>Данные</h3>
+      <p class="muted">Всё, что ты добавляешь, хранится на этом устройстве. Выгружай копию, чтобы не потерять.</p>
+      <div class="grid2">
+        <button id="export">Выгрузить копию</button>
+        <button id="import-btn">Загрузить копию</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json" hidden>
+    </div>
+    <div class="card">
+      <h3>Шеф-бармен</h3>
+      <label>Telegram ID владельца <input id="owner" inputmode="numeric" placeholder="например, 123456789"></label>
+      <p class="muted">Права на добавление и правку есть у этого ID. Остальные видят карточки только для чтения.</p>
+    </div>
+    <div class="card">
+      <h3>Сброс</h3>
+      <button class="danger" id="wipe">Удалить все данные на устройстве</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-view="v-home" aria-current="page"><i>🌿</i>Обучение</button>
+  <button data-view="v-bar"><i>🍸</i>Алкоголь</button>
+  <button data-view="v-shift"><i>📋</i>Смена</button>
+  <button data-view="v-rating"><i>🏆</i>Рейтинг</button>
+  <button data-view="v-me"><i>👤</i>Профиль</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="sheet-in"><div class="top"><h2 id="sheet-title"></h2><button class="ghost" id="sheet-close">Закрыть</button></div><div id="sheet-body"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+const uid = tgUser ? String(tgUser.id) : '';
+const tgName = tgUser ? ([tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || '') : '';
+let displayName = 'Гость';
+
+const FIELDS = [
+  ['name','Название','text'],['category','Категория','text'],['country','Страна и производитель','text'],
+  ['strength','Крепость','text'],['volume','Объём бутылки','text'],['ingredients','Из чего делают','textarea'],
+  ['method','Как делают','textarea'],['premium','Почему премиальный или почему в карте','textarea'],
+  ['history','История бренда','textarea'],['serving','Как подавать','textarea'],
+  ['compare','Чем отличается от соседей по полке','textarea'],['price','Цена и объём подачи по меню','text'],
+  ['cocktails','Где используют в EYWA','textarea']
+];
+const CONTENT_V = 2;
+const state = {bottles:[], start:[], stop:[], owner:'', role:'', progress:{}, rounds:{}, openMod:null, ach:{}, club:[], custom:[], extraQ:{}, admOpen:null, check:{open:[],close:[]}, ckTab:'open', admin:false, name:'', devId:''};
+function myId(){ return uid || state.devId || 'local'; }
+const SYNC = {url:'https://fwpwzeliitwcyschzkw.supabase.co', key:'sb_publishable___Uzfa_g4sv1bxriBH_mjw_pE15za9S'};
+const CH = [
+  {id:'first', ico:'🌱', t:'Первый корень', d:'Пройдена первая тема', b:'Кофе от бара'},
+  {id:'gin', ico:'🍸', t:'Джин-хранитель', d:'Тема «Джин» без ошибок', b:'Коктейль за 300 ₽'},
+  {id:'whisky', ico:'🥃', t:'Виски-мастер', d:'Тема «Виски» без ошибок', b:'50 мл виски со скидкой'},
+  {id:'cognac', ico:'🍇', t:'Коньячный этикет', d:'Тема «Коньяк и бренди» без ошибок', b:'Дегустация коньяка'},
+  {id:'wine', ico:'🍷', t:'Сомелье EYWA', d:'Игристое и тихие вина без ошибок', b:'Бокал вина в смену'},
+  {id:'beer', ico:'🍺', t:'Пивной гид', d:'Тема «Пиво» без ошибок', b:'Пиво после смены'},
+  {id:'cocktail', ico:'🍹', t:'Коктейльный ум', d:'Классика и авторские без ошибок', b:'Право предложить авторский коктейль'},
+  {id:'tequila', ico:'🌵', t:'Текила-шаман', d:'Тема «Текила» без ошибок', b:'Шот текилы в подарок гостю'},
+  {id:'rum', ico:'🏴‍☠️', t:'Ром-пират', d:'Тема «Ром» без ошибок', b:'Ром в коктейль дня'},
+  {id:'order', ico:'📋', t:'Хранитель порядка', d:'Тема «Сервис и безопасность» без ошибок', b:'Приоритет в графике'},
+  {id:'half', ico:'🌳', t:'Половина дерева', d:'Пройдено 7 тем', b:'Отгул по выбору'},
+  {id:'full', ico:'🏅', t:'Хранитель дерева', d:'Пройдены все темы', b:'Бонус на усмотрение шефа'},
+  {id:'flawless', ico:'💎', t:'Без единой ошибки', d:'Все темы пройдены без ошибок', b:'Звание лучшего на квартал'},
+  {id:'firstcl', ico:'⚡', t:'Первый среди равных', d:'Первым в клубе закрыл все темы', b:'Особый бонус от шефа'}
+];
+const RANKS = [[0,'Новичок'],[60,'Ученик'],[130,'Бармен'],[220,'Мастер'],[320,'Хранитель дерева']];
+let list = 'start', filter = '', db = null, canEdit = false;
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('on'), 2200); }
+
+function openDB(){
+  return new Promise(res => {
+    if (!window.indexedDB) return res(null);
+    let req; try { req = indexedDB.open('eywa', 1); } catch { return res(null); }
+    req.onupgradeneeded = () => { const d = req.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => res(null);
+  });
+}
+function idbGet(d, key){ return new Promise(res => { const t = d.transaction('kv','readonly').objectStore('kv').get(key); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined); }); }
+function idbSet(d, key, val){ return new Promise(res => { const t = d.transaction('kv','readwrite').objectStore('kv').put(val, key); t.onsuccess = () => res(true); t.onerror = () => res(false); }); }
+function lsSet(val){ try { localStorage.setItem('eywa-state', val); return true; } catch { return false; } }
+function lsGet(){ try { return localStorage.getItem('eywa-state'); } catch { return null; } }
+
+async function load(){
+  db = await openDB();
+  let raw = null;
+  if (db) { try { raw = await idbGet(db, 'state'); } catch { raw = null; } }
+  if (!raw) raw = lsGet();
+  if (raw) { try { Object.assign(state, JSON.parse(raw)); } catch {} }
+  if (!state.devId) state.devId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (!state.owner && uid) state.owner = uid;
+  canEdit = !state.owner || state.owner === uid || !uid;
+}
+async function save(){
+  const raw = JSON.stringify(state);
+  if (db) { try { if (await idbSet(db, 'state', raw)) return; } catch {} }
+  if (!lsSet(raw)) toast('Не удалось сохранить на устройстве');
+}
+function syncRights(){
+  const ownerField = $('owner');
+  ownerField.value = state.owner || '';
+  canEdit = !state.owner || state.owner === uid || !uid;
+  $('add-bottle').hidden = !canEdit;
+  $('add-shift').hidden = !canEdit;
+  $('me-name').textContent = displayName;
+  $('me-sub').textContent = state.name ? 'Имя в рейтинге клуба' : 'Имя ещё не указано';
+  $('who').textContent = displayName;
+  const cn = $('change-name'); if (cn) cn.textContent = state.name ? 'Сменить имя' : 'Указать имя';
+  $('owner').disabled = !canEdit;
+  const rc = $('me-role');
+  if (rc) rc.textContent = state.role ? ('Ты — ' + roleTitle(state.role)) : 'Роль не выбрана';
+  renderShift(); renderCheck(); renderBottles();
+}
+
+/* ---------- дерево ---------- */
+function allModules(){ return MODULES.concat(state.custom || []); }
+function totalDone(){ return allModules().filter(modComplete).length; }
+function paintTree(){
+  const done = totalDone();
+  const litUpTo = Math.ceil(done * 7 / allModules().length);
+  for (let i = 1; i <= 7; i++) {
+    const g = document.getElementById('br' + i);
+    if (g) g.classList.toggle('lit', i <= litUpTo);
+  }
+  const meter = $('meter');
+  if (meter) meter.textContent = done + ' из ' + allModules().length + ' тем';
+}
+
+/* ---------- обучение ---------- */
+const MODULES = [{"id": "m1", "title": "Джин", "sub": "Можжевельник, ботаникалы, London Dry и два джина карты", "qs": [{"q": "Что обязательно должно чувствоваться в джине?", "a": ["Можжевельник — он задаёт характер напитка", "Ваниль — от долгой выдержки в дубовой бочке", "Солод — как в шотландском односолодовом виски"], "c": 0, "why": "Джин — это нейтральный спирт с можжевеловой ароматикой. Остальные ноты лишь дополняют её.", "role": "both"}, {"q": "Что означает London Dry на этикетке?", "a": ["Стиль с жёсткими ограничениями на добавки", "Гарантию, что джин сделан именно в Лондоне", "Обязательную выдержку в дубовой бочке не меньше года"], "c": 0, "why": "London Dry — про технологию: сахар и добавки после перегонки почти запрещены. География тут ни при чём.", "role": "both"}, {"q": "Что делает джин джином, а не водкой?", "a": ["Можжевельник и набор растительных ботаникалов", "Крепость выше сорока градусов по объёму", "Выдержка в дубовой бочке не меньше одного года"], "c": 0, "why": "Главный признак джина — можжевельник. Крепость и бочка на это не влияют.", "role": "both"}, {"q": "Из чего делают базовый спирт для джина?", "a": ["Нейтральный спирт из зерна или картофеля", "Только виноградный спирт из Коньяка", "Спирт из сахарного тростника и мелассы"], "c": 0, "why": "Основа джина — нейтральный спирт-ректификат. Чаще всего это зерно, иногда картофель.", "role": "both"}, {"q": "Как правильно подавать джин с тоником?", "a": ["В бокал со льдом, тоник доливают по стенке", "В шот со льдом, тоник вливают до самых краёв", "В тёплый бокал, тоник доливают и не мешают"], "c": 0, "why": "Лёд, бокал, тоник по стенке, один проворот ложкой — и гарнир. Так тоник дольше держит газ.", "role": "both"}, {"q": "Что из перечисленного НЕ ботаникал?", "a": ["Свежий картофель", "Корень дягиля", "Семена кориандра"], "c": 0, "why": "Картофель — сырьё для спирта. Дягиль и кориандр — классические ботаникалы джина.", "role": "both"}, {"q": "Почему в коктейлях карты стоит Whitley, а не Hendrick's?", "a": ["Он в карте только как позиция соло", "Он слишком крепкий для коктейлей", "Он запрещён поставщиком для миксов"], "c": 0, "why": "По ТТК: дорогой Hendrick's не подставляют в рецепт молча. Он в карте только как соло-позиция.", "role": "both"}, {"q": "Какая крепость у классического джина?", "a": ["37,5–47% об.", "20–25% об.", "50–60% об."], "c": 0, "why": "Обычный джин — около 40% об.", "role": "both"}, {"q": "Как отличить джин на вкус от водки?", "a": ["У джина выраженный хвойно-травяной аромат", "У джина во вкусе только сладость и спирт", "У джина во вкусе только цитрус и мёд"], "c": 0, "why": "Джин узнаётся по хвое и травам. ", "role": "both"}, {"q": "Что такое ботаникалы?", "a": ["Растительные добавки: ягоды, коренья, пряности", "Синтетические ароматизаторы для крепости", "Красители, которые придают джину цвет и блеск"], "c": 0, "why": "Ботаникалы — это травы, коренья, цедра и ягоды, которые дают джину аромат.", "role": "both"}]}, {"id": "m2", "title": "Водка", "sub": "Спирт, сорта «Альфа» и «Люкс», три водки карты", "qs": [{"q": "Из чего состоит водка?", "a": ["Спирт-ректификат и исправленная вода", "Только чистый этиловый спирт без воды", "Спирт, сахар и вода в равных долях"], "c": 0, "why": "Основа водки — этиловый спирт-ректификат и исправленная вода. Сахар и добавки — по рецепту.", "role": "both"}, {"q": "Что означают «Альфа», «Люкс», «Экстра», «Базис»?", "a": ["Сорта спирта-ректификата по ГОСТ", "Марки водки одного и того же завода", "Сроки выдержки в дубовых бочках"], "c": 0, "why": "Это сорта спирта-ректификата по ГОСТ, а не названия водок.", "role": "both"}, {"q": "Какой сорт спирта считается самым чистым?", "a": ["«Альфа»", "«Люкс»", "«Базис»"], "c": 0, "why": "«Альфа» — самый высокий сорт: только зерно и жёсткие требования по примесям.", "role": "both"}, {"q": "Из чего делают спирт «Альфа»?", "a": ["Только из зерна — пшеницы или ржи", "Из картофеля, свёклы и мелассы", "Из виноградного спирта-сырца и дрожжей"], "c": 0, "why": "«Альфа» — зерновой спирт: картофель и меласса в нём не допускаются.", "role": "both"}, {"q": "Чем «Люкс» отличается от «Альфа»?", "a": ["Допускается картофель и выше предел примесей", "«Люкс» всегда крепче на два градуса", "«Люкс» выдерживают в бочке три года"], "c": 0, "why": "В «Люксе» разрешён картофель и чуть больше примесей, поэтому он дешевле «Альфы».", "role": "both"}, {"q": "Что такое спирт «Экстра»?", "a": ["Спирт из зерна и до 60% картофельного крахмала", "Спирт только из картофеля, без зерна", "Спирт с добавлением сахара и цветочного мёда"], "c": 0, "why": "«Экстра» — зерновой спирт с допустимой долей картофеля до 60%.", "role": "both"}, {"q": "«Премиум» и «супер-премиум» — это...", "a": ["Маркетинговые категории, а не сорт спирта", "Официальные сорта спирта по ГОСТ", "Высшая степень очистки по стандарту"], "c": 0, "why": "Такого сорта спирта нет. Это маркетинг: смотри на сорт спирта на этикетке.", "role": "both"}, {"q": "На каком спирте сделан «Белуга Нобл»?", "a": ["«Люкс», с мёдом и овсяным экстрактом", "«Альфа», только зерно и никаких добавок", "«Базис», с сахарным сиропом и лимоном"], "c": 0, "why": "«Белуга Нобл» — спирт «Люкс» с мёдом и овсяным экстрактом.", "role": "both"}, {"q": "На каком спирте «Чистые росы»?", "a": ["«Альфа»", "«Люкс»", "«Базис»"], "c": 0, "why": "«Чистые росы» — зерновой спирт «Альфа».", "role": "both"}, {"q": "На каком спирте «Архангельская»?", "a": ["«Люкс»", "«Альфа»", "«Экстра»"], "c": 0, "why": "«Архангельская» — спирт «Люкс».", "role": "both"}, {"q": "Гость просит «помягче». Что предложить?", "a": ["«Чистые росы» — зерновой «Альфа»", "«Архангельскую» — она с сахаром слаще", "«Белугу» — она крепче и потому мягче"], "c": 0, "why": "Зерновой «Альфа» и добавки мёда дают более мягкий вкус. Крепость тут ни при чём.", "role": "both"}, {"q": "Что такое исправленная вода?", "a": ["Очищенная вода с нормальным солевым составом", "Вода, разбавленная дистиллятом спирта", "Вода с добавлением сахара, кислоты и соли"], "c": 0, "why": "Исправленная вода — очищенная и сбалансированная по солям. Она не даёт осадка и мути.", "role": "both"}, {"q": "Зачем в водке сахар и мёд?", "a": ["Смягчить вкус и убрать спиртовую резкость", "Увеличить крепость без лишнего спирта", "Ускорить брожение при производстве"], "c": 0, "why": "Сахар и мёд смягчают вкус и убирают резкость спирта.", "role": "both"}, {"q": "Какая крепость у классической водки?", "a": ["40% об.", "30% об.", "50% об."], "c": 0, "why": "Классическая водка — 40% об.", "role": "both"}, {"q": "Как подают водку к столу?", "a": ["В рюмках 50 мл, охлаждённой до 6–8 °C", "В бокалах 150 мл, тёплой до 20 °C", "В шотах по 100 мл и только со льдом"], "c": 0, "why": "Водку подают охлаждённой, в небольших рюмках по 50 мл.", "role": "both"}, {"q": "Чем «Базис» отличается от «Альфа»?", "a": ["Дешевле, допускает больше примесей", "Делается только из картофеля и свёклы", "Всегда импортный спирт из Франции"], "c": 0, "why": "«Базис» — самый простой сорт: дешевле и с более широкими допусками по примесям.", "role": "both"}, {"q": "Что такое ректификация?", "a": ["Многократная перегонка спирта для очистки", "Разбавление спирта водой до крепости", "Выдержка спирта в дубовой бочке два года"], "c": 0, "why": "Ректификация — очистка спирта многократной перегонкой в колонне.", "role": "both"}, {"q": "Сколько градусов в «Белуге Нобл»?", "a": ["40% об.", "45% об.", "35% об."], "c": 0, "why": "«Белуга Нобл» — классические 40% об.", "role": "both"}]}, {"id": "m3", "title": "Виски", "sub": "Солод, бурбон, бочка, торф и восемь виски карты", "qs": [{"q": "Single Malt — это...", "a": ["Виски одной винокурни из ячменного солода", "Виски одной бочки и одного розлива", "Смесь солодовых виски разных заводов"], "c": 0, "why": "Single Malt — одна винокурня и только ячменный солод.", "role": "both"}, {"q": "Blended Malt — это...", "a": ["Смесь солодовых виски разных винокурен", "Смесь солодового и зернового виски", "Виски одного завода из одного солода"], "c": 0, "why": "Blended Malt — смесь односолодовых виски разных винокурен, без зернового.", "role": "both"}, {"q": "Blended Scotch — это...", "a": ["Купаж солодового и зернового виски", "Только зерновой шотландский виски", "Только солодовый виски одной винокурни"], "c": 0, "why": "Blended Scotch — купаж солодового и зернового виски.", "role": "both"}, {"q": "Бурбон — это...", "a": ["Американский виски из кукурузы не менее 51%", "Шотландский виски из ячменного солода", "Американский виски из ржи и пшеницы"], "c": 0, "why": "Бурбон — американский виски, где кукурузы не меньше 51%.", "role": "both"}, {"q": "В какой бочке выдерживают бурбон?", "a": ["Новую обожжённую дубовую бочку", "Бывшую в деле бочку из-под хереса", "Старую бочку из-под рома"], "c": 0, "why": "Бурбон выдерживают только в новых обожжённых дубовых бочках.", "role": "both"}, {"q": "Что требует закон для Tennessee Whiskey?", "a": ["Фильтрацию через кленовый уголь", "Выдержку в бочке не менее 12 лет", "Вторую перегонку в медном кубе"], "c": 0, "why": "Lincoln County Process: виски фильтруют через кленовый уголь перед бочкой.", "role": "both"}, {"q": "Чем ирландский виски отличается от шотландского?", "a": ["Тройная перегонка и мягкий вкус без дымка", "Только двойная перегонка в кубе", "Только кукуруза и пшеница"], "c": 0, "why": "Ирландский виски чаще перегоняют трижды и не используют копчение.", "role": "both"}, {"q": "Какой виски карты — шотландский односолодовый?", "a": ["Макаллан Дёбл Каск 12", "Джемесон", "Джек Дэниел’с"], "c": 0, "why": "Макаллан — односолодовый шотландский виски. Джемесон — ирландский, Джек Дэниел’с — американский.", "role": "both"}, {"q": "Какой виски карты выдержан в хересной бочке?", "a": ["Абер Фолс", "Джордж Уайт Лейбл", "Джим Бим"], "c": 0, "why": "Абер Фолс в карте — «хересная бочка»: выдержка в бочке из-под хереса даёт орехово-сухофруктовые ноты.", "role": "both"}, {"q": "«12 лет» на этикетке значит...", "a": ["Возраст самого молодого виски в бутылке", "Средний возраст всех виски в купаже", "Что виски выдержали ровно двенадцать лет"], "c": 0, "why": "Возраст на этикетке — это возраст самого молодого виски в бутылке.", "role": "both"}, {"q": "Что означает «Дёбл Каск» у Макаллана?", "a": ["Выдержка в двух разных бочках", "Двойная перегонка", "Двойная крепость"], "c": 0, "why": "Double Cask — виски выдерживают в двух видах бочек: из-под американского и европейского дуба.", "role": "both"}, {"q": "Какой виски карты делают в Ирландии?", "a": ["Джемесон и Поугс", "Джек Дэниел’с и Джим Бим", "Макаллан и Абер Фолс"], "c": 0, "why": "Джемесон и Поугс — ирландские виски. Джек Дэниел’с и Джим Бим — американские, Макаллан и Абер Фолс — шотландские.", "role": "both"}, {"q": "Что даёт выдержка в бочке из-под хереса?", "a": ["Ноты сухофруктов, орехов и пряностей", "Только цвет, а вкус не меняется совсем", "Свежая трава и цитрус"], "c": 0, "why": "Хересная бочка добавляет сухофрукты, орехи и пряности.", "role": "both"}, {"q": "Односолодовый виски «Макаллан» известен тем, что...", "a": ["Выдерживается в бочках из-под хереса", "Делается из кукурузы и ржи, без солода", "Не выдерживается в дубовых бочках"], "c": 0, "why": "Макаллан — классика шерри-бочки: сухофрукты, специи, шоколад.", "role": "both"}, {"q": "Jameson — это...", "a": ["Ирландский купажированный виски", "Шотландский односолодовый виски", "Американский бурбон из кукурузы"], "c": 0, "why": "Jameson — ирландский купаж: тройная перегонка, мягкий вкус.", "role": "both"}, {"q": "Jack Daniel's — это...", "a": ["Теннесси-виски, отфильтрованный углём", "Бурбон из Кентукки, выдержанный в дубе", "Шотландский виски из односолодового солода"], "c": 0, "why": "Jack Daniel's — Tennessee Whiskey: угольная фильтрация и сладковатая кукуруза.", "role": "both"}, {"q": "Какой виски карты — бурбон?", "a": ["Джим Бим", "Джемесон", "Джек Дэниелс"], "c": 0, "why": "Джим Бим — бурбон из Кентукки. Джек Дэниелс — теннесси-виски, Джемесон — ирландский.", "role": "both"}, {"q": "Что делает бурбон сладковатым?", "a": ["Кукуруза и новая обожжённая бочка", "Ячменный солод и дым", "Рожь и старая бочка из-под рома"], "c": 0, "why": "Сладость дают кукуруза и карамельные ноты обожжённой бочки.", "role": "both"}, {"q": "Зачем в виски добавляют воду при дегустации?", "a": ["Она раскрывает аромат и смягчает спирт", "Она убирает горечь и лишний сахар из бочки", "Она повышает крепость и усиливает вкус"], "c": 0, "why": "Несколько капель воды раскрывают аромат и смягчают спирт.", "role": "both"}]}, {"id": "m4", "title": "Ром", "sub": "Меласса, тростник, выдержка, спайсед и ромы карты", "qs": [{"q": "Из чего делают ром?", "a": ["Из мелассы или сока сахарного тростника", "Из кукурузы, ячменя и ржаного солода", "Из голубой агавы и сахарного сиропа"], "c": 0, "why": "Ром делают из мелассы (патоки) или сока сахарного тростника.", "role": "both"}, {"q": "Какой ром карты — пряный (spiced)?", "a": ["Дед Мэн Фингер’с", "Сиксис Сикс", "Оба — белые"], "c": 0, "why": "Дед Мэн Фингер’с — пряный ром: к рому добавлены специи и ваниль.", "role": "both"}, {"q": "Чем белый ром отличается от тёмного?", "a": ["Белый почти не выдерживают, тёмный — в бочке", "Белый слаще и крепче тёмного примерно вдвое", "Белый делают из тростника, тёмный из мелассы"], "c": 0, "why": "Белый ром почти не выдерживают, тёмный зреет в обожжённой бочке.", "role": "both"}, {"q": "Почему тёмный ром тёмный?", "a": ["Бочка и добавка карамельного колера", "В него добавляют крепкий чёрный кофе", "Его дольше перегоняют в кубе"], "c": 0, "why": "Цвет дают бочка и карамельный колер.", "role": "both"}, {"q": "Что такое ром «голд»?", "a": ["Ром с добавлением карамельного колера", "Ром, выдержанный в золотой бочке", "Ром из золотого тростника"], "c": 0, "why": "«Голд» — ром, которому карамельный колер даёт золотистый цвет.", "role": "both"}, {"q": "Какой ром карты идёт в «Лонг Айленд»?", "a": ["Сиксис Сикс", "Дед Мэн Фингер’с", "Ром туда не добавляют"], "c": 0, "why": "По ТТК в «Лонг Айленд» добавляют ром Сиксис Сикс.", "role": "both"}, {"q": "Чем выдержка рома отличается от виски?", "a": ["В тропиках спирт зреет быстрее из-за жары", "Ром вообще не выдерживают в дубовых бочках", "Ром выдерживают только в стеклянных бутылях"], "c": 0, "why": "В жару ром зреет быстрее: год в тропиках даёт больше, чем год в Шотландии.", "role": "both"}, {"q": "Чем спайсед-ром отличается от обычного?", "a": ["В него добавлены пряности и ваниль", "Его делают из тростника, а обычный — из мелассы", "Его не выдерживают"], "c": 0, "why": "Спайсед — ром с добавленными пряностями и ванилью, поэтому вкус слаще и ароматнее.", "role": "both"}, {"q": "Спайсед ром — это...", "a": ["Ром с добавлением пряностей и карамели", "Ром, выдержанный двадцать лет в бочке", "Ром, который подают только в горячем виде"], "c": 0, "why": "Спайсед ром — ром с добавками: ваниль, корица, карамель.", "role": "both"}, {"q": "«Дед Мэн Фингер'с» — это...", "a": ["Пряный ром с нотами ванили и корицы", "Белый ром из свежего сока тростника", "Тёмный ром из кукурузы и солода"], "c": 0, "why": "Dead Man's Fingers — пряный ром с ванилью и корицей.", "role": "both"}, {"q": "Какая крепость у рома?", "a": ["Обычно 40% об., крепкие — до 75%", "Всегда ровно двадцать градусов", "Всегда выше шестидесяти градусов"], "c": 0, "why": "Обычный ром — около 40% об., но есть и крепкие «оверпруфы» до 75%.", "role": "both"}, {"q": "Что даёт рому вкус ванили?", "a": ["Выдержка в обожжённой дубовой бочке", "Добавка ванильного сахара и сиропа", "Свежий сахарный тростниковый сок"], "c": 0, "why": "Ваниль даёт дубовая бочка при выдержке.", "role": "both"}, {"q": "Сколько стоит ром «Сиксис Сикс», 50 мл?", "a": ["300 ₽", "350 ₽", "450 ₽"], "c": 0, "why": "«Сиксис Сикс» — 300 ₽ за 50 мл.", "role": "both"}, {"q": "Сколько стоит «Дед Мэн Фингер’с», 50 мл?", "a": ["350 ₽", "300 ₽", "450 ₽"], "c": 0, "why": "«Дед Мэн Фингер’с» — 350 ₽ за 50 мл.", "role": "both"}]}, {"id": "m5", "title": "Текила", "sub": "Агава, выдержка и две текилы карты", "qs": [{"q": "Из какого растения делают текилу?", "a": ["Из голубой агавы (текилана)", "Из сахарного тростника и патоки", "Из кукурузы, ржи и ячменя"], "c": 0, "why": "Текилу делают только из голубой агавы (Agave tequilana).", "role": "both"}, {"q": "Что означает «100% agave»?", "a": ["Все сахара — только из голубой агавы", "Напиток вообще не разбавляли водой", "Выдержка в бочке не меньше одного года"], "c": 0, "why": "100% agave — все сахара для брожения взяты только из агавы.", "role": "both"}, {"q": "Что такое «mixto» текила?", "a": ["Смесь агавы с сахарным тростником", "Смесь текилы с соком лайма", "Текила, которая не была в бочке"], "c": 0, "why": "Mixto — текила, где к агаве добавляют другие сахара, чаще тростниковые.", "role": "both"}, {"q": "Что сообщает Blanco?", "a": ["Класс по выдержке: почти без бочки", "Гарантию, что в бутылке только агава", "Что текила сделана в штате Халиско"], "c": 0, "why": "Blanco — невыдержанная текила, почти без контакта с бочкой.", "role": "both"}, {"q": "Сколько выдерживают Reposado?", "a": ["От двух месяцев до одного года в бочке", "Не меньше трёх лет в дубовой бочке", "Не меньше года в глиняных кувшинах"], "c": 0, "why": "Reposado — «отдохнувшая»: от 2 месяцев до года в бочке.", "role": "both"}, {"q": "Añejo — это выдержка...", "a": ["От года до трёх лет в бочке", "От трёх месяцев до одного года", "Больше пяти лет в стальных чанах"], "c": 0, "why": "Añejo — от года до трёх лет в дубовой бочке.", "role": "both"}, {"q": "Какая текила карты самая дорогая?", "a": ["Дон Хулио Сильвер", "Эль Бандито Бланко", "Они стоят одинаково"], "c": 0, "why": "Дон Хулио Сильвер — 900 ₽ за 50 мл, Эль Бандито Бланко — 350 ₽.", "role": "both"}, {"q": "Что предложить гостю, который хочет текилу помягче?", "a": ["Дон Хулио Сильвер", "Эль Бандито Бланко", "Разницы нет, они одинаковые"], "c": 0, "why": "Дон Хулио Сильвер — 100% агава, вкус чище и мягче.", "role": "both"}, {"q": "Сколько стоит «Эль Бандито Бланко», 50 мл?", "a": ["350 ₽", "900 ₽", "250 ₽"], "c": 0, "why": "«Эль Бандито Бланко» — 350 ₽ за 50 мл.", "role": "both"}, {"q": "Где по закону можно делать текилу?", "a": ["Только в штате Халиско и нескольких районах", "В любой точке Мексики и за её пределами", "Только в Мексике и Испании по лицензии"], "c": 0, "why": "Текила защищена по происхождению: Халиско и несколько соседних районов.", "role": "both"}, {"q": "Что традиционно пьют вместе с текилой в Мексике?", "a": ["Сангриту — острый томатный напиток", "Колу, лёд и дольку свежего лимона", "Горячий чай с травами и мёдом"], "c": 0, "why": "Сангрита — острый томатный напиток, который пьют в паре с текилой.", "role": "both"}, {"q": "Don Julio Silver — это...", "a": ["Текила Blanco из 100% голубой агавы", "Текила Añejo трёхлетней выдержки в дубе", "Текила mixto из мелассы и сахара"], "c": 0, "why": "Don Julio Silver — Blanco из 100% голубой агавы.", "role": "both"}, {"q": "Как отличить хорошую текилу по этикетке?", "a": ["«100% agave» и номер NOM завода", "«Gold» и золотая фольга на горлышке", "«Premium» и крупная надпись «Mexico»"], "c": 0, "why": "Смотри на «100% agave» и NOM — номер завода в реестре CRT.", "role": "both"}, {"q": "Что такое «пинья» (piña)?", "a": ["Сердцевина агавы, которую запекают", "Сорт агавы, из которой гонят сок", "Медная ёмкость для второй перегонки"], "c": 0, "why": "Piña — обрезанная сердцевина агавы, её запекают перед дроблением.", "role": "both"}]}, {"id": "m6", "title": "Пиво", "sub": "Лагер и эль, солод, хмель и пиво карты", "qs": [{"q": "Из чего варят пиво?", "a": ["Солод, хмель, дрожжи и вода", "Спирт, вода и хмелевой экстракт", "Виноград, сахар, дрожжи и вода"], "c": 0, "why": "Всего четыре ингредиента: солод, хмель, дрожжи и вода.", "role": "both"}, {"q": "Что такое солод?", "a": ["Пророщенное и высушенное зерно", "Незрелый ячмень прямо из амбара", "Сусло после фильтрации и кипячения"], "c": 0, "why": "Солод — зерно, которое проростили и высушили, чтобы разбудить ферменты.", "role": "both"}, {"q": "Чем лагер отличается от эля?", "a": ["Лагер — низовое брожение при низкой температуре", "Лагер — верховое брожение при тёплой температуре", "Лагер варят только из пшеницы, эль — из ячменя"], "c": 0, "why": "Лагер бродит низовыми дрожжами на холоде, эль — верховыми в тепле.", "role": "both"}, {"q": "Что такое Pilsner?", "a": ["Светлый лагер из города Пльзень", "Тёмный эль из баварского Мюнхена", "Пшеничный эль из бельгийского Льежа"], "c": 0, "why": "Pilsner — светлый лагер из чешского Пльзеня: золотистый, с хмелевой горчинкой.", "role": "both"}, {"q": "Что даёт пиву горечь?", "a": ["Хмель", "Солод", "Дрожжи"], "c": 0, "why": "Горечь даёт хмель, а цвет и сладость — солод.", "role": "both"}, {"q": "Что такое IBU?", "a": ["Единицы хмелевой горечи в пиве", "Плотность сусла в градусах Плато", "Крепость пива в процентах алкоголя"], "c": 0, "why": "IBU — International Bitterness Units, мера хмелевой горечи.", "role": "both"}, {"q": "Из чего варят пшеничное пиво?", "a": ["Из пшеничного солода, часто с ячменным", "Только из риса и кукурузного солода", "Только из ржаного солода и хмеля"], "c": 0, "why": "Пшеничное пиво — на пшеничном солоде, часто с добавкой ячменного.", "role": "both"}, {"q": "«Козел тёмное» — это...", "a": ["Тёмный лагер", "Пшеничный эль", "Безалкогольное пиво"], "c": 0, "why": "«Козел тёмное» — тёмный лагер: жареный солод даёт цвет и ноты кофе и шоколада.", "role": "both"}, {"q": "Какое пиво карты — пшеничное?", "a": ["Хугарден", "Стелла Артуа", "Корона Экстра"], "c": 0, "why": "Хугарден — пшеничный эль, его варят с пшеничным солодом.", "role": "both"}, {"q": "Безалкогольное пиво делают так:", "a": ["Убирают спирт или останавливают брожение", "Добавляют в пиво много воды и соли", "Варят без солода, хмеля и дрожжей"], "c": 0, "why": "Спирт удаляют (вакуум, мембраны) или брожение останавливают на малой крепости.", "role": "both"}, {"q": "Что такое лагерная ферментация?", "a": ["Низовое брожение при 8–12 °C на холоде", "Верховое брожение при двадцати градусах", "Брожение в открытых дубовых чанах"], "c": 0, "why": "Лагерные дрожжи работают на холоде, 8–12 °C, и опускаются на дно.", "role": "both"}, {"q": "Что означает «нефильтрованное»?", "a": ["Дрожжи и белки остались в готовом пиве", "Пиво вообще не проходило варку и кипячение", "В пиво не добавляли хмель и солод"], "c": 0, "why": "Нефильтрованное пиво не пропускают через фильтр: дрожжи остаются в нём.", "role": "both"}, {"q": "Почему пиво наливают в бокал под наклоном?", "a": ["Чтобы меньше пены и больше пива", "Чтобы пена была выше ровно в два раза", "Чтобы пиво не окислялось при розливе"], "c": 0, "why": "Наклон уменьшает пену, а ровная пенная шапка получается на финише.", "role": "both"}, {"q": "«Бавария нефильтрованное» — это...", "a": ["Пшеничное нефильтрованное пиво", "Тёмный лагер из баварского Мюнхена", "Светлый эль из бельгийского Брюгге"], "c": 0, "why": "«Бавария» нефильтрованная — пшеничное пиво верхового брожения.", "role": "both"}, {"q": "Какое пиво карты — безалкогольное?", "a": ["Стелла б/а", "Корона Экстра", "Бавария нефильтрованное"], "c": 0, "why": "В карте есть «Стелла б/а» — безалкогольная версия лагера.", "role": "both"}, {"q": "Почему «Бавария нефильтрованное» мутное?", "a": ["Его не фильтруют — остаются дрожжи и белок", "В него добавили сок", "Оно испорчено"], "c": 0, "why": "Нефильтрованное пиво не осветляют: дрожжи и белки солода дают лёгкую муть и плотный вкус.", "role": "both"}]}, {"id": "m7", "title": "Игристое", "sub": "Шампань, просекко, кава и игристые карты", "qs": [{"q": "Что такое «метод традиционный»?", "a": ["Вторичное брожение прямо в бутылке", "Вторичное брожение в больших стальных чанах", "Добавление углекислого газа в готовое вино"], "c": 0, "why": "Метод традиционный — вторичное брожение в той же бутылке, где вино и продают.", "role": "both"}, {"q": "Чем просекко отличается от кавы?", "a": ["Просекко — из Глеры, брожение в чане", "Просекко — из Шардоне, брожение в бутылке", "Они делаются одинаково"], "c": 0, "why": "Просекко делают из Глеры и чаще методом Шарма (брожение в чане), кава — традиционным методом в бутылке.", "role": "both"}, {"q": "Из каких сортов делают каву?", "a": ["Макабео, Шарелло, Парельяда", "Шардоне, Пино Нуар, Пино Менье", "Глера, Фурминти, Харшлевелю"], "c": 0, "why": "Каву делают из местных каталонских сортов: Макабео, Шарелло и Парельяда.", "role": "both"}, {"q": "Что такое «дозаж» (dosage)?", "a": ["Сироп, который добавляют после выдержки", "Срок выдержки вина на осадке в бутылке", "Количество сахара в собранном винограде"], "c": 0, "why": "Дозаж — сахарный ликёр, который добавляют после удаления осадка. Он задаёт стиль.", "role": "both"}, {"q": "Какой стиль игристого самый сухой?", "a": ["Brut Nature — без добавления сахара", "Demi-Sec — сахара больше всего в нём", "Extra Dry — сахара больше, чем в Brut"], "c": 0, "why": "Brut Nature (Brut Zéro) — без дозажа вообще, самый сухой стиль.", "role": "both"}, {"q": "Почему у выдержанного игристого чувствуется хлебная корочка?", "a": ["Долгая выдержка на дрожжевом осадке", "Добавка солодового экстракта", "Сильная обжарка бочки"], "c": 0, "why": "Дрожжи на осадке распадаются и дают ноты бриоши, хлеба и орехов.", "role": "both"}, {"q": "Какое давление в бутылке игристого?", "a": ["Около 6 атмосфер", "Около 1 атмосферы", "Около 15 атмосфер"], "c": 0, "why": "В бутылке игристого примерно 6 атмосфер — как в шине автомобиля.", "role": "both"}, {"q": "Что значит «брют» на этикетке?", "a": ["Сухое игристое, почти без сахара", "Сладкое игристое", "Игристое без газа"], "c": 0, "why": "Брют — самый сухой стиль: сахара в нём минимум.", "role": "both"}, {"q": "Cava делают...", "a": ["В Каталонии традиционным методом", "В Тоскане методом Шарма в чанах", "В Италии из Глеры методом Шарма"], "c": 0, "why": "Cava — каталонское игристое, сделанное традиционным методом в бутылке.", "role": "both"}, {"q": "Какое игристое карты — полусладкое?", "a": ["Каса ди Родичи белое полусладкое", "Кава Винарт брют", "Просекко Рикка Феста брют"], "c": 0, "why": "В карте полусладкое — «Каса ди Родичи белое полусладкое».", "role": "both"}, {"q": "Как правильно наливать игристое?", "a": ["В наклонённый бокал, медленно, по стенке", "В бокал прямо, сильной струёй до пены", "В шот, залпом и совсем без пены"], "c": 0, "why": "Наклонённый бокал и медленный налив сохраняют мусс и аромат.", "role": "both"}, {"q": "При какой температуре подают игристое?", "a": ["6–8 °C", "14–16 °C", "20–22 °C"], "c": 0, "why": "Игристое подают хорошо охлаждённым — 6–8 °C.", "role": "both"}, {"q": "Что такое «ремюаж» (remuage)?", "a": ["Поворачивание бутылок осадком к горлышку", "Добавление сахара перед самым розливом", "Снятие осадка вымораживанием горлышка"], "c": 0, "why": "Ремюаж — бутылки постепенно поворачивают, чтобы осадок собрался у горлышка.", "role": "both"}, {"q": "Что такое винтажное игристое?", "a": ["Сделано из винограда одного года", "Выдержано не меньше десяти лет в бочке", "Смешано из винограда многих урожаев"], "c": 0, "why": "Винтажное — из урожая одного года, которое указывают на этикетке.", "role": "both"}]}, {"id": "m8", "title": "Тихие вина", "sub": "Сорта, терруар, выдержка и тихие вина карты", "qs": [{"q": "Что превращает виноградный сок в вино?", "a": ["Дрожжи и брожение сахара в спирт", "Солнечный свет и кислород в погребе", "Сахар, лимонная кислота и вода"], "c": 0, "why": "Дрожжи сбраживают сахар в спирт — это и есть вино.", "role": "both"}, {"q": "Чем красное вино отличается от белого?", "a": ["Красное настаивают на кожице, белое — нет", "Красное делают из красного виноградного сока", "Белое делают только из белых сортов"], "c": 0, "why": "Цвет и танины красному даёт кожица. Сок у большинства сортов прозрачный.", "role": "both"}, {"q": "Что такое танины?", "a": ["Вяжущие вещества из кожицы и косточек", "Сахар, который не успел выбродить", "Пузырьки углекислого газа в вине"], "c": 0, "why": "Танины — вяжущие вещества кожицы, косточек и бочки. Они дают сухость во рту.", "role": "both"}, {"q": "Что означает «сухое вино»?", "a": ["Почти весь сахар выбродил в спирт", "В вино вообще не добавляли воду", "Вино без добавления винных дрожжей"], "c": 0, "why": "Сухое — сахар почти полностью перебродил, осталось меньше 4 г/л.", "role": "both"}, {"q": "Что такое терруар?", "a": ["Почва, климат и место виноградника", "Сорт винограда и способ обрезки лозы", "Марка вина, урожай и цена бутылки"], "c": 0, "why": "Терруар — почва, климат, склон и место, которые чувствуются во вкусе.", "role": "both"}, {"q": "Какое вино делают в Грузии в квеври?", "a": ["Вино, выдержанное в глиняных сосудах", "Вино, выдержанное в дубовых бочках", "Вино, выдержанное в стальных чанах"], "c": 0, "why": "Квеври — большая глиняная ёмкость, закопанная в землю. Так делают вино в Грузии.", "role": "both"}, {"q": "Из какого сорта делают «Киндзмараули»?", "a": ["Саперави", "Ркацители", "Цоликоури"], "c": 0, "why": "Киндзмараули — полусладкое красное из Саперави.", "role": "both"}, {"q": "Какое вино карты делают из сорта Саперави?", "a": ["Саперави Алаури", "Киндзмараули", "Цинандали"], "c": 0, "why": "«Саперави Алаури» и «Собер Баш Саперави-Качич» — из сорта Саперави.", "role": "both"}, {"q": "Из какого сорта делают «Кьянти»?", "a": ["Санджовезе", "Неббиоло", "Пино Нуар"], "c": 0, "why": "Кьянти — тосканское вино из Санджовезе.", "role": "both"}, {"q": "Что такое выдержка в бочке?", "a": ["Вино дозревает в дубе и получает танины", "Вино охлаждают до нуля градусов в танке", "Вино разбавляют водой до нужной крепости"], "c": 0, "why": "В бочке вино получает дубовые танины, ваниль и специи и медленно зреет.", "role": "both"}, {"q": "Почему красное вино подают при 16–18 °C?", "a": ["Холод «закрывает» аромат и усиливает горечь", "Тепло усиливает пузырьки и свежесть", "Холод делает танины мягче и нежнее"], "c": 0, "why": "Слишком холодное красное закрывает аромат и делает танины жёстче.", "role": "both"}, {"q": "Что такое декантация?", "a": ["Переливание вина для доступа кислорода", "Охлаждение вина перед самой подачей", "Добавление воды в бокал с вином"], "c": 0, "why": "Декантация — переливание вина в графин, чтобы оно подышало и отдало осадок.", "role": "both"}, {"q": "Чем старое вино отличается от молодого?", "a": ["Цвет темнеет, вкус становится мягче", "Цвет становится ярче, а вкус резче", "Оно всегда слаще и крепче молодого"], "c": 0, "why": "С годами красное светлеет и темнеет по краю, вкус становится мягче.", "role": "both"}, {"q": "Какое вино называют «натуральным»?", "a": ["Без добавок и с минимальной обработкой", "Без алкоголя и без брожения в чане", "С добавлением сахара и винных дрожжей"], "c": 0, "why": "Натуральное — минимум вмешательства: без добавок, часто без сульфитов.", "role": "both"}, {"q": "Что значит «вино урожая 2022 года»?", "a": ["Все ягоды собраны в 2022 году", "Вино выдержано двадцать два года", "Смесь всех урожаев до 2022 года"], "c": 0, "why": "Урожай — год сбора винограда, из которого сделано это вино.", "role": "both"}, {"q": "Как хранить вино дома?", "a": ["Лёжа, в темноте и прохладе 12–14 °C", "Стоя, на свету, при температуре 25 °C", "В холодильнике, при температуре 2–4 °C"], "c": 0, "why": "Вино хранят лёжа, в темноте и прохладе, без перепадов температуры.", "role": "both"}]}, {"id": "m9", "title": "ТТК: классика", "sub": "Состав, метод, бокал, гарнир", "qs": [{"q": "Что входит в Negroni?", "a": ["Джин, Кампари, красный вермут", "Водка, Апероль и содовая с апельсином", "Ром, лайм и сахарный сироп в шейкере"], "c": 0, "why": "Negroni — равные части джина, Кампари и красного вермута, лёд и апельсин.", "role": "both"}, {"q": "Что входит в Aperol Spritz?", "a": ["Апероль, просекко и содовая", "Апероль, водка, тоник и апельсин", "Кампари, просекко и сок лайма"], "c": 0, "why": "Aperol Spritz — Апероль, просекко, содовая и апельсин.", "role": "both"}, {"q": "Gimlet — это...", "a": ["Джин, лаймовый кордиал, лёд", "Водка, лайм и сахарный сироп", "Джин, тоник и свежий огурец"], "c": 0, "why": "Gimlet — джин и лаймовый кордиал, всё охлаждается в шейкере.", "role": "both"}, {"q": "Что входит в Whiskey Sour?", "a": ["Виски, лимон, сахар, белок", "Виски, лайм, содовая и мята", "Виски, кола, лимон и лёд"], "c": 0, "why": "Whiskey Sour — виски, лимонный сок, сахарный сироп и белок для пены.", "role": "both"}, {"q": "New York Sour отличается от Whiskey Sour тем, что...", "a": ["Сверху доливают красное вино", "Сверху доливают тёмный ром", "Сверху доливают апельсиновый сок"], "c": 0, "why": "В New York Sour сверху по ложке доливают сухое красное вино.", "role": "both"}, {"q": "Что такое «Лонг Айленд»?", "a": ["Пять крепких спиртов, кола, лимон", "Джин, тоник, огурец и много льда", "Ром, лайм, мята и содовая вода"], "c": 0, "why": "Long Island — водка, джин, ром, текила, ликёр, кола и лимон.", "role": "both"}, {"q": "Кловер Клаб — это коктейль...", "a": ["На джине с малиновым сиропом", "На роме с кокосовым молоком", "На водке с клюквенным соком"], "c": 0, "why": "Clover Club — джин, лимон, малиновый сироп и белок.", "role": "both"}, {"q": "Что входит в «Мартини ПорнСтар»?", "a": ["Ванильная водка, пюре маракуйи, белок, игристое", "Джин, вермут, кампари", "Виски, лимон, сахар, белок"], "c": 0, "why": "По ТТК «Мартини ПорнСтар» — ванильная водка, пюре маракуйи, белок и игристое.", "role": "both"}, {"q": "Что входит в «Венецианский Спритц»?", "a": ["Элевен Апертиво, содовая, игристое, апельсин", "Апероль, содовая, игристое, апельсин", "Джин, вермут, кампари"], "c": 0, "why": "«Венецианский Спритц» — на Элевен Апертиво: содовая, игристое и апельсин.", "role": "both"}, {"q": "Что входит в «Абрау Спритц»?", "a": ["Абрау Михс, содовая, игристое, апельсин", "Кампари, вермут, джин", "Водка, лимон, сахар"], "c": 0, "why": "«Абрау Спритц» — на Абрау Михс: содовая, игристое и апельсин.", "role": "both"}]}, {"id": "m10", "title": "Авторские коктейли", "sub": "Шесть вкусов EYWA по ТТК", "qs": [{"q": "Что значит «авторский коктейль»?", "a": ["Рецепт бара, которого нет в классике", "Любой коктейль, найденный в интернете", "Коктейль, который придумал сам гость"], "c": 0, "why": "Авторский — рецепт бара, которого нет в классике. Его делают строго по ТТК.", "role": "both"}, {"q": "Главный принцип баланса коктейля:", "a": ["Кислота, сладость, крепость и горечь", "Только крепость и ничего больше", "Чем больше ингредиентов, тем вкуснее"], "c": 0, "why": "Баланс — это кислота, сладость, крепость и горечь в одной точке.", "role": "both"}, {"q": "Зачем шейкеру лёд?", "a": ["Он охлаждает и разбавляет напиток", "Он только украшает подачу и бокал", "Он насыщает напиток углекислым газом"], "c": 0, "why": "Лёд охлаждает и даёт нужное разбавление водой.", "role": "both"}, {"q": "Что такое «дабл-стрейн»?", "a": ["Двойное процеживание через сито", "Двойная порция коктейля в бокале", "Двойной лёд в шейкере и в бокале"], "c": 0, "why": "Дабл-стрейн — процеживание через оба сита: хоторн и мелкое.", "role": "both"}, {"q": "Что делают с бокалом перед подачей?", "a": ["Охлаждают и насухо протирают", "Нагревают до сорока градусов", "Смазывают оливковым маслом"], "c": 0, "why": "Бокал охлаждают и насухо протирают, чтобы коктейль дольше оставался холодным.", "role": "both"}, {"q": "Что такое «гарнир» в коктейле?", "a": ["Украшение, которое дополняет аромат", "Обязательная часть рецепта по ТТК", "Закуска, которую подают к коктейлю"], "c": 0, "why": "Гарнир — украшение, которое работает на аромат: цедра, мята, ягода.", "role": "both"}, {"q": "Что делать, если гость просит коктейль «покрепче»?", "a": ["Добавить спирта, сохранив баланс", "Добавить сахара и сахарного сиропа", "Уменьшить лёд и не менять сам рецепт"], "c": 0, "why": "Крепче — значит больше спирта при сохранении баланса, а не меньше льда.", "role": "both"}, {"q": "Что означает «сухой» коктейль?", "a": ["Меньше сладости, больше крепости", "Коктейль совсем без льда и воды", "Коктейль с содовой и льдом"], "c": 0, "why": "Сухой — значит меньше сахара и больше ощущения крепости.", "role": "both"}, {"q": "Почему важно следовать ТТК?", "a": ["Вкус и выход должны быть одинаковыми", "Так проще придумывать новые рецепты", "Так требует поставщик оборудования"], "c": 0, "why": "ТТК держит одинаковыми вкус, выход и себестоимость в любой смене.", "role": "both"}]}, {"id": "m11", "title": "Настойки", "sub": "Своё производство, шесть вкусов, сет", "qs": [{"q": "Настойки EYWA — покупные или свои?", "a": ["Своего приготовления в баре", "Покупные, от поставщика", "Привозные, из-за границы"], "c": 0, "why": "Настойки делаем сами. Вкус — ответственность бара, а не поставщика.", "role": "both"}, {"q": "Сколько стоит настойка 50 мл?", "a": ["300 ₽", "150 ₽", "690 ₽"], "c": 0, "why": "Порция 50 мл — 300 ₽, сет из шести вкусов — 1500 ₽.", "role": "both"}, {"q": "Что такое настойка?", "a": ["Спирт, настоянный на ягодах или травах", "Спирт, перегнанный вместе с сахаром", "Вино, разбавленное спиртом и водой"], "c": 0, "why": "Настойка — спирт, в котором настоялись ягоды, травы или цедра.", "role": "both"}, {"q": "Какая крепость у домашней настойки?", "a": ["20–30% об.", "40–50% об.", "55–60% об."], "c": 0, "why": "Настойки делают на спирту и разводят до 20–30% об.", "role": "both"}, {"q": "Сколько настаивают ягоды на спирту?", "a": ["От 2 до 6 недель", "От 2 до 6 часов", "От 2 до 6 лет"], "c": 0, "why": "Ягодам нужно от 2 до 6 недель, чтобы отдать спирту вкус и аромат.", "role": "both"}, {"q": "Что такое «наливка»?", "a": ["Настойка на ягодах с сахаром", "Настойка на травах без сахара и мёда", "Водка с добавлением свежего сока"], "c": 0, "why": "Наливка — ягодная настойка с сахаром, гуще и слаще обычной.", "role": "both"}, {"q": "Что такое «биттер»?", "a": ["Горькая настойка на травах и кореньях", "Сладкая настойка на ягодах и мёде", "Настойка на молоке и сливках с сахаром"], "c": 0, "why": "Биттер — горькая настойка на травах и кореньях, её пьют малыми порциями.", "role": "both"}, {"q": "Зачем в настойку добавляют сахар?", "a": ["Смягчить горечь и сбалансировать вкус", "Увеличить срок хранения в три раза", "Ускорить экстракцию в два раза быстрее"], "c": 0, "why": "Сахар смягчает горечь и балансирует вкус.", "role": "both"}, {"q": "Что такое мацерация?", "a": ["Настаивание сырья на спирту", "Перегонка настоя в медном кубе", "Фильтрация настойки через ткань"], "c": 0, "why": "Мацерация — настаивание сырья на спирту при комнатной температуре.", "role": "both"}, {"q": "Чем ликёр отличается от настойки?", "a": ["Ликёр слаще: сахара не меньше 100 г/л", "Ликёр крепче: не меньше 60 градусов", "Ликёр вообще не содержит в себе спирта"], "c": 0, "why": "Ликёр — сладкий: сахара не меньше 100 г/л, а настойка почти без сахара.", "role": "both"}, {"q": "Как подают настойки?", "a": ["Охлаждёнными, в маленьких рюмках", "Тёплыми, в больших бокалах с льдом", "С колой и льдом в высоком хайболе"], "c": 0, "why": "Настойки подают охлаждёнными, в маленьких рюмках.", "role": "both"}]}, {"id": "m12", "title": "Сервис и безопасность", "sub": "Правила, которые важнее рецептов", "qs": [{"q": "Что делать, если гость выглядит пьяным?", "a": ["Не наливать и предложить воду", "Налить ещё один и позвать охрану", "Молча продолжать обслуживание гостя"], "c": 0, "why": "Отказать в алкоголе, предложить воду и позвать менеджера.", "role": "both"}, {"q": "Сколько секунд мыть руки?", "a": ["Не меньше двадцати секунд с мылом", "Не меньше трёх секунд под водой", "Не меньше двух минут под водой"], "c": 0, "why": "Руки моют с мылом не меньше 20 секунд.", "role": "both"}, {"q": "Что делать при порезе?", "a": ["Промыть, заклеить, надеть перчатку", "Зажать салфеткой и работать дальше", "Залить перекисью и продолжить работу"], "c": 0, "why": "Порез промывают, закрывают пластырем и работают в перчатке.", "role": "both"}, {"q": "Где хранить чистое стекло?", "a": ["В сухом шкафу вверх дном", "В мокрой раковине до утра", "В морозилке на нижней полке"], "c": 0, "why": "Чистое стекло — в сухом шкафу вверх дном, чтобы не было запаха.", "role": "both"}, {"q": "Что делать с разбитым стеклом?", "a": ["Убрать щёткой и совком, не руками", "Собрать руками и выбросить в ведро", "Смести в раковину и смыть водой"], "c": 0, "why": "Осколки убирают щёткой и совком, а не руками.", "role": "both"}, {"q": "Что проверить перед открытием смены?", "a": ["Чистоту, лёд, наличие позиций и цены", "Только наличие алкоголя в баре", "Только форму и своё настроение"], "c": 0, "why": "Перед сменой: чистота, лёд, наличие позиций и актуальные цены.", "role": "both"}, {"q": "Что делать, если гость несовершеннолетний?", "a": ["Не продавать алкоголь и позвать менеджера", "Продать, если он выглядит достаточно взрослым", "Продать только слабоалкогольный напиток"], "c": 0, "why": "Алкоголь несовершеннолетним не продаём. Спорные случаи — к менеджеру.", "role": "both"}, {"q": "Что такое «стоп-лист»?", "a": ["Позиции, которые закончились на складе", "Список самых дорогих позиций меню", "Список гостей, которым нельзя наливать"], "c": 0, "why": "Стоп-лист — позиции, которые закончились или сняты с продажи.", "role": "both"}, {"q": "Что делать, если гость просит счёт?", "a": ["Назвать сумму и принять оплату", "Уйти и не возвращаться к нему", "Принести счёт через полчаса"], "c": 0, "why": "Счёт приносят сразу, называют сумму и принимают оплату.", "role": "both"}]}, {"id": "m13", "title": "Коньяк", "sub": "Hennessy, Абрау-Дюрсо, выдержка и подача", "qs": [{"q": "Коньяк — это...", "a": ["Виноградный дистиллят из региона Коньяк", "Любой виноградный дистиллят из Франции", "Спирт, выдержанный в дубовой бочке"], "c": 0, "why": "Коньяк — виноградный дистиллят строго из региона Коньяк во Франции.", "role": "both"}, {"q": "Из какого сорта винограда делают коньяк?", "a": ["Уни Блан", "Шардоне", "Мерло"], "c": 0, "why": "Коньяк делают почти целиком из Уни Блана.", "role": "both"}, {"q": "Как перегоняют коньяк?", "a": ["Дважды в медном шарантском аламбике", "Один раз в непрерывной колонне", "Трижды в стальном перегонном кубе"], "c": 0, "why": "Коньяк перегоняют дважды в медном аламбике (шарантском кубе).", "role": "both"}, {"q": "В какой бочке выдерживают коньяк?", "a": ["В дубовой бочке из Лимузена", "В бочке из-под испанского хереса", "В стали с дубовыми чипсами"], "c": 0, "why": "Коньяк зреет в дубовых бочках из леса Лимузен.", "role": "both"}, {"q": "Что означает VS?", "a": ["Выдержка не меньше двух лет в бочке", "Выдержка не меньше четырёх лет в бочке", "Выдержка не меньше десяти лет в бочке"], "c": 0, "why": "VS — Very Special: минимальная выдержка 2 года.", "role": "both"}, {"q": "VSOP — это...", "a": ["Не меньше четырёх лет выдержки", "Не меньше двух лет выдержки в бочке", "Не меньше двадцати лет выдержки"], "c": 0, "why": "VSOP — выдержка не меньше 4 лет.", "role": "both"}, {"q": "XO — это...", "a": ["Не меньше десяти лет выдержки", "Не меньше двух лет выдержки в бочке", "Не меньше тридцати лет выдержки"], "c": 0, "why": "XO — выдержка не меньше 10 лет.", "role": "both"}, {"q": "Что означает «3 года» на коньяке Абрау-Дюрсо?", "a": ["Минимальная выдержка 3 года", "Крепость 3 градуса", "Три сорта винограда"], "c": 0, "why": "Цифра на этикетке коньяка — минимальная выдержка в дубовой бочке.", "role": "both"}, {"q": "Какой коньяк карты — VS?", "a": ["Hennessy VS", "Абрау-Дюрсо 3 года", "Абрау-Дюрсо 5 лет"], "c": 0, "why": "В карте Hennessy VS: VS значит выдержку не меньше двух лет.", "role": "both"}, {"q": "Какой коньяк карты выдержан 5 лет?", "a": ["Абрау-Дюрсо коньяк 5 лет", "Hennessy VS", "Абрау-Дюрсо коньяк 3 года"], "c": 0, "why": "В карте есть «Абрау-Дюрсо коньяк 5 лет» — выдержка 5 лет.", "role": "both"}, {"q": "Как подают коньяк?", "a": ["В бокале-снифтере при комнатной температуре", "В шоте со льдом и колой", "Только в коктейлях"], "c": 0, "why": "Коньяк наливают в снифтер и подают при комнатной температуре, чтобы раскрылся аромат.", "role": "both"}, {"q": "«Абрау-Дюрсо коньяк» — это...", "a": ["Российский коньяк, а не французский", "Французский коньяк из региона Шампань", "Виноградный дистиллят без всякой выдержки"], "c": 0, "why": "«Абрау-Дюрсо» — российский коньяк из Краснодарского края.", "role": "both"}]}, {"id": "m14", "title": "Заготовки", "sub": "Сиропы, кордиалы, пена по ТТК", "qs": [{"q": "Что такое кордиал?", "a": ["Сироп из сока с цедрой и сахаром", "Спиртовая настойка на травах и ягодах", "Газированная вода с соком и льдом"], "c": 0, "why": "Кордиал — сироп из сока, цедры и сахара. Его делают в баре сами.", "role": "both"}, {"q": "Что такое «кислый микс»?", "a": ["Свежевыжатый сок с сахаром", "Сок, разведённый из концентрата", "Водка, сок и сахарный сироп"], "c": 0, "why": "Кислый микс — свежий сок с сахаром, основа для сауэров.", "role": "both"}, {"q": "Сколько хранится свежевыжатый сок?", "a": ["Не больше суток в холодильнике", "Не больше двух недель в холодильнике", "До конца месяца в холодильнике"], "c": 0, "why": "Свежевыжатый сок живёт не больше суток и только в холоде.", "role": "both"}, {"q": "Что такое «инфузия»?", "a": ["Настаивание спирта на сырье", "Разбавление спирта водой и сиропом", "Взбивание белка в густую пену"], "c": 0, "why": "Инфузия — настаивание спирта на сырье: ягодах, травах, цедре.", "role": "both"}, {"q": "Как маркируют заготовки?", "a": ["Название, дата и срок годности", "Только название и продажная цена", "Только имя сотрудника, который сделал"], "c": 0, "why": "На заготовке пишут название, дату и срок годности. Без этого нельзя.", "role": "both"}, {"q": "Что такое «сухой лёд»?", "a": ["Замороженный углекислый газ", "Лёд из очищенной воды в кубиках", "Снег из морозилки и ледяная крошка"], "c": 0, "why": "Сухой лёд — твёрдый углекислый газ. Руками его не берут.", "role": "both"}, {"q": "Что такое «фреш»?", "a": ["Свежевыжатый сок при госте", "Газированный напиток из сифона", "Ледяная крошка для коктейля"], "c": 0, "why": "Фреш — сок, выжатый при гостe, без концентрата.", "role": "both"}, {"q": "Почему сиропы хранят в холоде?", "a": ["Чтобы не забродили и не испортились", "Чтобы стали гуще и заметно слаще", "Чтобы не засахарились на самом дне"], "c": 0, "why": "В холоде сиропы не бродят и не плесневеют. Срок всё равно подписывают.", "role": "both"}]}, {"id": "m15", "title": "Меню и цены", "sub": "Что сколько стоит и в каком объёме", "qs": [{"q": "Что такое «выход» коктейля?", "a": ["Объём готового напитка в бокале", "Цена одной порции в меню бара", "Крепость напитка в градусах"], "c": 0, "why": "Выход — объём готового коктейля. По нему проверяют ТТК.", "role": "both"}, {"q": "Что делать, если позиции нет в наличии?", "a": ["Сказать сразу и предложить замену", "Молча принести другую позицию", "Взять с гостя предоплату вперёд"], "c": 0, "why": "Если позиции нет — сказать сразу и предложить замену.", "role": "both"}, {"q": "Что такое «фудпейринг»?", "a": ["Подбор еды к напитку по вкусу", "Подбор бокала к конкретному напитку", "Расчёт себестоимости и цены напитка"], "c": 0, "why": "Фудпейринг — сочетание еды и напитка, когда одно дополняет другое.", "role": "both"}, {"q": "Что такое себестоимость коктейля?", "a": ["Стоимость всех ингредиентов порции", "Цена коктейля в меню и в кассе", "Зарплата бармена за одну смену"], "c": 0, "why": "Себестоимость — стоимость всех ингредиентов одной порции.", "role": "both"}, {"q": "Что означает «красиво» в подаче?", "a": ["Чистый бокал, гарнир, ровная подача", "Больше украшений и трубочек на бокале", "Высокая цена и максимально большой бокал"], "c": 0, "why": "Красиво — это чистый бокал, аккуратный гарнир и ровная подача.", "role": "both"}, {"q": "Гость спрашивает «что посоветуете?» — что ответить?", "a": ["Уточнить вкус и предложить 2–3 варианта", "Назвать самый дорогой коктейль в меню", "Сказать, что всё одинаково вкусное"], "c": 0, "why": "Сначала уточни, что гость любит, потом предложи два-три варианта.", "role": "both"}, {"q": "Что делать, если гость недоволен коктейлем?", "a": ["Выслушать, заменить и позвать менеджера", "Спорить и доказывать, что рецепт верный", "Сразу предложить скидку пятьдесят процентов"], "c": 0, "why": "Выслушать, заменить коктейль и позвать менеджера. Не спорить.", "role": "both"}, {"q": "Почему в меню указывают объём?", "a": ["Гость понимает, сколько получит", "Так требует налоговая инспекция", "Так удобнее считать сдачу и чаевые"], "c": 0, "why": "Объём в меню — честность: гость понимает, что получит за эти деньги.", "role": "both"}]}, {"id": "m16", "title": "Технология и физика", "sub": "Почему напиток ведёт себя именно так", "qs": [{"q": "Почему коктейль становится холодным во льду?", "a": ["Тепло переходит от напитка ко льду", "Спирт выделяет холод при смешивании", "Лёд отдаёт напитку свою талую воду"], "c": 0, "why": "Лёд забирает тепло у напитка и тает. Тепло переходит ко льду.", "role": "both"}, {"q": "Зачем коктейль разбавляют водой?", "a": ["Вода раскрывает вкус и смягчает спирт", "Вода делает напиток дешевле для бара", "Вода убирает сахар из самого рецепта"], "c": 0, "why": "Небольшое разбавление раскрывает аромат и смягчает спирт.", "role": "both"}, {"q": "Что происходит с напитком при взбивании в шейкере?", "a": ["Он охлаждается и насыщается воздухом", "Он становится крепче примерно на два градуса", "Он теряет весь сахар и всю сладость"], "c": 0, "why": "Шейкер охлаждает напиток и насыщает его воздухом — вкус становится ярче.", "role": "both"}, {"q": "Почему мятный коктейль мнут, а не режут?", "a": ["Мята даёт горечь и зелёный привкус", "Мята так быстрее отдаёт свой цвет", "Мята становится сладкой от сахара"], "c": 0, "why": "Разрезанная мята даёт горечь и травянистый привкус. Её именно мнут.", "role": "both"}, {"q": "Почему лёд в бокале должен быть крупным?", "a": ["Он тает медленнее и меньше разбавляет", "Он красивее смотрится в бокале и на фото", "Он быстрее охлаждает напиток до нужного градуса"], "c": 0, "why": "Крупный лёд тает медленнее, поэтому напиток меньше разбавляется.", "role": "both"}, {"q": "Что такое окисление вина?", "a": ["Вино темнеет и теряет вкус", "Вино становится крепче и слаще", "Вино покрывается пузырьками газа"], "c": 0, "why": "Кислород окисляет вино: цвет темнеет, вкус становится плоским.", "role": "both"}, {"q": "Почему содовая «шипит» громче в тёплом бокале?", "a": ["Газ выделяется быстрее при тепле", "Газ лучше растворяется в тёплой воде", "Тёплый бокал имеет больший объём и звук"], "c": 0, "why": "В тепле углекислый газ выходит из раствора быстрее, поэтому шипение громче.", "role": "both"}, {"q": "Почему джин-тоник мешают один раз?", "a": ["Чтобы не выгнать из тоника газ", "Чтобы тоник стал слаще и ароматнее", "Чтобы лёд растаял как можно быстрее"], "c": 0, "why": "Лишние движения ложкой выгоняют газ из тоника.", "role": "both"}]}, {"id": "m17", "title": "Сырьё: что в бутылке", "sub": "Из чего сделан каждый алкоголь карты", "qs": [{"q": "Из чего делают джин?", "a": ["Зерновой спирт и можжевельник", "Виноградный спирт и анисовый корень", "Тростниковый спирт и стручок ванили"], "c": 0, "why": "Джин — нейтральный спирт с можжевельником и травами.", "role": "both"}, {"q": "Из чего делают виски?", "a": ["Зерно: ячмень, кукуруза, рожь", "Виноград, сахар и винные дрожжи", "Агава, картофель и меласса"], "c": 0, "why": "Виски — зерновой дистиллят: ячмень, кукуруза, рожь, пшеница.", "role": "both"}, {"q": "Из чего делают водку?", "a": ["Зерно или картофель (по ГОСТ)", "Виноград, рис и сахарный тростник", "Агава, кукуруза, рожь и ячмень"], "c": 0, "why": "Водку делают из зерна или картофеля, реже из другого сырья.", "role": "both"}, {"q": "Из чего делают текилу?", "a": ["Голубая агава — и только она", "Сахарный тростник и меласса", "Кукуруза, ячмень, рожь и пшеница"], "c": 0, "why": "Текила — только из голубой агавы.", "role": "both"}, {"q": "Из чего делают ром?", "a": ["Сахарный тростник и меласса", "Кукуруза, ячмень и рожь", "Агава и сахарная свёкла"], "c": 0, "why": "Ром — из сахарного тростника: мелассы или свежего сока.", "role": "both"}, {"q": "Из чего делают коньяк?", "a": ["Виноград", "Яблоки и груши", "Рожь и ячмень"], "c": 0, "why": "Коньяк — виноградный дистиллят из Уни Блана.", "role": "both"}, {"q": "Из чего делают бурбон?", "a": ["Не меньше 51% кукурузы", "Не меньше 51% ржи и солода", "Только ячменный солод и рожь"], "c": 0, "why": "Бурбон — кукурузный виски: кукурузы не меньше 51%.", "role": "both"}, {"q": "Из какого сорта делают просекко?", "a": ["Виноград сорта Глера", "Сорта Шардоне и Пино Нуар", "Сорт Санджовезе и Неббиоло"], "c": 0, "why": "Prosecco — из винограда Глера.", "role": "both"}, {"q": "Из чего делают джин Hendrick's?", "a": ["Огурец и лепестки розы", "Инжир, миндаль и ваниль", "Алоэ, базилик и мята"], "c": 0, "why": "Hendrick's — джин с огурцом и розой.", "role": "both"}, {"q": "Из чего делают вермут?", "a": ["Вино, полынь и травяной сбор", "Спирт, сахар и лимонная кислота", "Ром, карамель, ваниль и сахар"], "c": 0, "why": "Вермут — вино, настоянное на полыни и травах, с добавлением сахара.", "role": "both"}, {"q": "Из чего делают кампари?", "a": ["Травы, цедра и вода", "Сливки, какао и ваниль", "Тростник, лайм и мята"], "c": 0, "why": "Campari — настойка на травах и цедре с горьким вкусом.", "role": "both"}, {"q": "Из чего делают тоник?", "a": ["Хинин и газированная вода", "Содовая, лимон и сахарный сироп", "Спирт, травы и можжевельник"], "c": 0, "why": "Тоник — газированная вода с хинином и сахаром.", "role": "both"}, {"q": "Из чего делают пиво?", "a": ["Солод, хмель, дрожжи, вода", "Виноград, сахар и колодезная вода", "Спирт, вода и хмелевой экстракт"], "c": 0, "why": "Пиво — солод, хмель, дрожжи и вода.", "role": "both"}]}];
+
+const SEED = [
+  {name:'Белуга Нобл', category:'Водка', volume:'50 мл', price:'350 ₽'},
+  {name:'Архангельская', category:'Водка', volume:'50 мл', price:'200 ₽'},
+  {name:'Чистые росы', category:'Водка', volume:'50 мл', price:'350 ₽'},
+  {name:'Дж Дж Уитли', category:'Джин', volume:'50 мл', price:'200 ₽', cocktails:'Негрони · Гимлет алоэ-базилик · Кловер Клаб · Лонг Айленд · Я тебя вижу'},
+  {name:'Hendrick’s', category:'Джин', volume:'50 мл', price:'750 ₽', cocktails:'Только сольно, в коктейлях карты не используется'},
+  {name:'Джордж Уайт Лэйбл', category:'Виски', volume:'50 мл', price:'450 ₽'},
+  {name:'Острые Козырьки', category:'Виски', volume:'50 мл', price:'350 ₽', cocktails:'Виски Сауэр · Нью-Йорк сауэр'},
+  {name:'Абер Фолс, хересная бочка', category:'Виски', volume:'50 мл', price:'700 ₽'},
+  {name:'Макаллан Дёбл Каск 12', category:'Виски', volume:'50 мл', price:'1700 ₽'},
+  {name:'Джемесон', category:'Виски', volume:'50 мл', price:'500 ₽'},
+  {name:'Поугс', category:'Виски', volume:'50 мл', price:'500 ₽'},
+  {name:'Джек Дэниел’с', category:'Виски', volume:'50 мл', price:'450 ₽'},
+  {name:'Джим Бим', category:'Виски', volume:'50 мл', price:'400 ₽'},
+  {name:'Сиксис Сикс', category:'Ром', volume:'50 мл', price:'300 ₽', cocktails:'Лонг Айленд · Сердце На’ви'},
+  {name:'Дед Мэн Фингер’с, спайсед / голд', category:'Ром', volume:'50 мл', price:'350 ₽'},
+  {name:'Эль Бандито Бланко', category:'Текила', volume:'50 мл', price:'350 ₽', cocktails:'Лонг Айленд'},
+  {name:'Дон Хулио Сильвер, 100% агава', category:'Текила', volume:'50 мл', price:'900 ₽'},
+  {name:'Hennessy VS', category:'Коньяк', volume:'50 мл', price:'—', note:'Цену уточнить по карте'},
+  {name:'Абрау-Дюрсо коньяк 3 года', category:'Коньяк', volume:'50 мл', price:'—', note:'Цену уточнить по карте'},
+  {name:'Абрау-Дюрсо коньяк 5 лет', category:'Коньяк', volume:'50 мл', price:'—', note:'Цену уточнить по карте'},
+  {name:'Стелла Артуа', category:'Пиво', price:'350 ₽'},
+  {name:'Корона Экстра', category:'Пиво', price:'450 ₽'},
+  {name:'Козел тёмное', category:'Пиво', price:'300 ₽'},
+  {name:'Стелла б/а', category:'Пиво', price:'350 ₽', note:'Безалкогольное'},
+  {name:'Хугарден', category:'Пиво', price:'400 ₽'},
+  {name:'Хадженское', category:'Пиво', volume:'0,5 л', price:'250 ₽'},
+  {name:'Бавария нефильтрованное', category:'Пиво', volume:'0,5 л', price:'250 ₽'},
+  {name:'Фанагория Бери Дзе', category:'Игристое', volume:'125 мл (бокал)', price:'250 ₽'},
+  {name:'Каса ди Родичи, белое брют', category:'Игристое', volume:'750 мл', price:'1800 ₽'},
+  {name:'Каса ди Родичи, белое полусладкое', category:'Игристое', volume:'750 мл', price:'1800 ₽'},
+  {name:'Кава Винарт, брют', category:'Игристое', volume:'750 мл', price:'4000 ₽'},
+  {name:'Просекко Рикка Феста, белое брют', category:'Игристое', volume:'750 мл', price:'3800 ₽'},
+  {name:'Высокий берег Эко, белое', category:'Тихое вино', volume:'125 мл (бокал)', price:'250 ₽'},
+  {name:'Цинандали Алаури, сухое', category:'Тихое вино', volume:'750 мл', price:'2300 ₽'},
+  {name:'Пино Гриджио Рикка Феста', category:'Тихое вино', volume:'750 мл', price:'3000 ₽'},
+  {name:'Сова Рикка Феста', category:'Тихое вино', volume:'750 мл', price:'3000 ₽'},
+  {name:'КиКвайн Совиньон', category:'Тихое вино', volume:'750 мл', price:'4000 ₽'},
+  {name:'Трезвая голова Рислинг', category:'Тихое вино', volume:'750 мл', price:'1800 ₽'},
+  {name:'Высокий берег Эко, красное сухое', category:'Тихое вино', volume:'125 мл (бокал)', price:'250 ₽'},
+  {name:'Саперави Алаури', category:'Тихое вино', volume:'750 мл', price:'2300 ₽'},
+  {name:'Киндзмараули', category:'Тихое вино', volume:'750 мл', price:'2300 ₽'},
+  {name:'Кьянти Рикка Феста', category:'Тихое вино', volume:'750 мл', price:'3500 ₽'},
+  {name:'Верментино Рикка Феста', category:'Тихое вино', volume:'750 мл', price:'2800 ₽'},
+  {name:'Собер Баш Саперави-Качич', category:'Тихое вино', volume:'750 мл', price:'1800 ₽'},
+  {name:'Апероль Спритц', category:'Коктейль · классика', volume:'350 мл', price:'650 ₽', ingredients:'Апероль, содовая, игристое, апельсин, лёд'},
+  {name:'Абрау Спритц', category:'Коктейль · классика', volume:'350 мл', price:'650 ₽', ingredients:'Абрау Михс, содовая, игристое, апельсин, лёд'},
+  {name:'Венецианский Спритц', category:'Коктейль · классика', volume:'350 мл', price:'650 ₽', ingredients:'Элевен Апертиво, содовая, игристое, апельсин, лёд'},
+  {name:'Негрони', category:'Коктейль · классика', volume:'250 мл', price:'590 ₽', ingredients:'Джин Дж Дж Уитли, вермут Россо, Кампари, апельсин, лёд'},
+  {name:'Гимлет алоэ-базилик', category:'Коктейль · классика', volume:'150 мл', price:'490 ₽', ingredients:'Джин Дж Дж Уитли, кордиал алоэ-базилик'},
+  {name:'Виски Сауэр', category:'Коктейль · классика', volume:'330 мл', price:'590 ₽', ingredients:'Виски Острые Козырьки, пюре маракуйи, фреш лимона, сахарный сироп, белок'},
+  {name:'Кловер Клаб', category:'Коктейль · классика', volume:'120 мл', price:'590 ₽', ingredients:'Джин Дж Дж Уитли, пюре малины, фреш лимона, белок'},
+  {name:'Мартини ПорнСтар', category:'Коктейль · классика', volume:'150/50 мл', price:'590 ₽', ingredients:'Ванильная водка, пюре маракуйи, белок, игристое'},
+  {name:'Лонг Айленд', category:'Коктейль · классика', volume:'350 мл', price:'890 ₽', ingredients:'Водка, джин Дж Дж Уитли, текила, ром Сиксис Сикс, трипл сек, фреш лимона, кола'},
+  {name:'Нью-Йорк сауэр', category:'Коктейль · классика', volume:'330 мл', price:'590 ₽', ingredients:'Виски Острые Козырьки, фреш лимона, сахар, белок, красное вино'},
+  {name:'Я тебя вижу', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Джин Дж Дж Уитли, Элевен Апертиво, кордиал кизил-барбарис, игристое, лёд'},
+  {name:'Сердце На’ви', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Ром Сиксис Сикс, кокосовый кордиал, пена синий ананас, лёд'},
+  {name:'Между лупами', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Джин, настоянный на инжире, ликёр амаретто, фреш лимона, белок, красное вино, лёд'},
+  {name:'Парящие горы', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Настойка лайм-жасмин, кордиал алоэ-базилик, Абрау Михс, белое вино, лёд'},
+  {name:'Невесомость', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Лимончелло, кордиал алоэ-базилик, игристое, лёд'},
+  {name:'Древо душ', category:'Коктейль · авторский', volume:'350 мл', price:'690 ₽', ingredients:'Ванильная водка, кордиал грейпфрут-розовый перец, игристое, лёд'},
+  {name:'Настойка Лимончелло', category:'Настойка', volume:'50 мл', price:'300 ₽'},
+  {name:'Настойка Малина-мята', category:'Настойка', volume:'50 мл', price:'300 ₽'},
+  {name:'Настойка Вишнёвая', category:'Настойка', volume:'50 мл', price:'300 ₽'},
+  {name:'Настойка Клубника со сливами', category:'Настойка', volume:'50 мл', price:'300 ₽'},
+  {name:'Настойка Лайм-жасмин', category:'Настойка', volume:'50 мл', price:'300 ₽', cocktails:'Парящие горы'},
+  {name:'Настойка Имбирь со специями', category:'Настойка', volume:'50 мл', price:'300 ₽'},
+  {name:'Сет настоек, 6 шт.', category:'Настойка', volume:'6 × 50 мл', price:'1500 ₽'}
+];
+
+function seedMissing(){
+  let added = 0;
+  for (const s of SEED) {
+    if (!state.bottles.some(b => b.name === s.name)) {
+      state.bottles.push(Object.assign({id: 'b' + Date.now() + '_' + added}, s));
+      added++;
+    }
+  }
+  return added;
+}
+
+/* ---------- ачивки, опыт, рейтинг ---------- */
+function modPerfect(m){
+  const p = modProg(m.id);
+  return modComplete(m) && (!p.misses || p.misses === 0);
+}
+function topicIds(){ return allModules().map(m => m.id); }
+function doneCount(){ return allModules().filter(modComplete).length; }
+function computeXp(){
+  let xp = 0;
+  for (const m of allModules()) {
+    if (modComplete(m)) xp += 10;
+    if (modPerfect(m)) xp += 15;
+  }
+  xp += Object.keys(state.ach || {}).length * 5;
+  return xp;
+}
+function rankOf(xp){
+  let r = RANKS[0][1];
+  for (const [need, name] of RANKS) if (xp >= need) r = name;
+  return r;
+}
+function nextRank(xp){
+  for (const [need, name] of RANKS) if (xp < need) return {need, name};
+  return null;
+}
+function modByPart(fn){ return allModules().filter(fn); }
+function allPerfect(ids){
+  return ids.every(id => { const m = allModules().find(x => x.id === id); return m && modPerfect(m); });
+}
+function clubDoneTotal(entity){
+  return (entity.done || []).length;
+}
+function checkAchievements(){
+  const fresh = [];
+  const give = id => { if (!state.ach[id]) { state.ach[id] = Date.now(); fresh.push(CH.find(c => c.id === id)); } };
+  const total = doneCount();
+  if (total >= 1) give('first');
+  if (allPerfect(['m1'])) give('gin');
+  if (allPerfect(['m3'])) give('whisky');
+  if (allPerfect(['m13'])) give('cognac');
+  if (allPerfect(['m7', 'm8'])) give('wine');
+  if (allPerfect(['m6'])) give('beer');
+  if (allPerfect(['m9', 'm10'])) give('cocktail');
+  if (allPerfect(['m5'])) give('tequila');
+  if (allPerfect(['m4'])) give('rum');
+  if (allPerfect(['m12'])) give('order');
+  if (total >= 7) give('half');
+  if (total === allModules().length) give('full');
+  if (allModules().every(modPerfect)) give('flawless');
+  const others = (state.club || []).filter(c => c.id !== (myId()));
+  const someoneBefore = others.some(c => clubDoneTotal(c) >= allModules().length);
+  if (total === allModules().length && !someoneBefore) give('firstcl');
+  return fresh.filter(Boolean);
+}
+function upsertClub(){
+  if (!state.club) state.club = [];
+  const id = myId();
+  const row = {
+    id, name: displayName, role: state.role || '',
+    xp: computeXp(), done: allModules().filter(modComplete).map(m => m.id),
+    ach: Object.keys(state.ach || {}).length,
+    perfect: allModules().filter(modPerfect).length,
+    ts: Date.now()
+  };
+  const i = state.club.findIndex(c => c.id === id);
+  if (i === -1) state.club.push(row); else state.club[i] = row;
+  if (SYNC.url) pushResult(row);
+}
+function clubSorted(){
+  return (state.club || []).slice().sort((a, b) =>
+    (b.xp - a.xp) || (clubDoneTotal(b) - clubDoneTotal(a)) || (b.ach - a.ach));
+}
+function renderRating(){
+  const list = $('lb-list'); if (!list) return;
+  list.replaceChildren();
+  const rows = clubSorted();
+  const meId = myId();
+  if (!rows.length) {
+    list.append(el('p', 'muted', 'Пока пусто. Пройди первую тему — и появишься в рейтинге.'));
+  }
+  rows.forEach((r, i) => {
+    const row = el('div', 'lbrow' + (r.id === meId ? ' me' : ''));
+    row.append(el('span', 'pos', String(i + 1)));
+    const mid = el('div');
+    mid.append(el('b', null, (r.name || 'Без имени') + (r.role ? ' · ' + roleTitle(r.role) : '')));
+    mid.append(el('span', 'muted', clubDoneTotal(r) + ' тем · ' + (r.ach || 0) + ' ачивок'));
+    const num = el('span', 'num', (r.xp || 0) + ' XP');
+    row.append(mid, num);
+    list.append(row);
+  });
+  $('lb-state').textContent = SYNC.url ? 'облако' : 'это устройство';
+  $('lb-note').textContent = SYNC.url
+    ? 'Обновляется автоматически, пока открыт этот экран.'
+    : 'Рейтинг собирает всех, кто проходил тесты на этом устройстве. Чтобы видеть команду с разных телефонов — нужна общая база.';
+
+  const xp = computeXp();
+  $('me-xp').textContent = xp + ' XP · ' + doneCount() + ' из ' + allModules().length + ' тем · ' + Object.keys(state.ach || {}).length + ' ачивок';
+  const nx = nextRank(xp);
+  $('me-rank').textContent = 'Ранг: ' + rankOf(xp) + (nx ? ' · до «' + nx.name + '» ещё ' + (nx.need - xp) + ' XP' : ' · максимум');
+  const bar = $('xp-bar');
+  if (bar) bar.style.width = Math.min(100, Math.round(xp / 320 * 100)) + '%';
+
+  const achWrap = $('ach-list'); achWrap.replaceChildren();
+  for (const c of CH) {
+    const on = !!state.ach[c.id];
+    const card = el('div', 'ach' + (on ? ' on' : ''));
+    card.append(el('span', 'ico', c.ico));
+    const body = el('div');
+    body.append(el('b', null, c.t), el('span', 'muted', c.d));
+    body.append(el('span', 'bonus', (on ? '✓ Получено · ' : 'Бонус: ') + c.b));
+    card.append(body);
+    achWrap.append(card);
+  }
+  $('ach-count').textContent = 'Открыто ' + Object.keys(state.ach || {}).length + ' из ' + CH.length;
+}
+
+function syncHeaders(extra){
+  const h = Object.assign({'apikey': SYNC.key}, extra || {});
+  if (String(SYNC.key).startsWith('eyJ')) h['Authorization'] = 'Bearer ' + SYNC.key;
+  return h;
+}
+function pushResult(row){
+  try {
+    fetch(SYNC.url + '/rest/v1/results', {
+      method: 'POST',
+      headers: syncHeaders({'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates'}),
+      body: JSON.stringify(row)
+    }).catch(() => {});
+  } catch {}
+}
+function syncBadge(ok){
+  const el = $('lb-state'); if (el) el.textContent = ok ? 'облако' : 'облако недоступно';
+}
+async function pullResults(){
+  if (!SYNC.url) return false;
+  try {
+    const res = await fetch(SYNC.url + '/rest/v1/results?select=*', {
+      headers: syncHeaders()
+    });
+    if (!res.ok) { syncBadge(false); return false; }
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return false;
+    state.club = rows.map(r => ({
+      id: r.id, name: r.name, role: r.role, xp: r.xp || 0,
+      done: r.done || [], ach: r.ach || 0, perfect: r.perfect || 0, ts: r.ts || 0
+    }));
+    save(); renderRating();
+    return true;
+  } catch { syncBadge(false); return false; }
+}
+
+function roleTitle(r){ return r === 'bar' ? 'бармен' : (r === 'service' ? 'официант' : 'роль не выбрана'); }
+function qsFor(m){ return (m.qs || []).concat(state.extraQ[m.id] || []).filter(q => q.role === 'both' || q.role === state.role); }
+function roleProgress(){
+  if (!state.progress[state.role]) state.progress[state.role] = {};
+  return state.progress[state.role];
+}
+function modProg(id){
+  const p = roleProgress();
+  if (!p[id] || !p[id].done) p[id] = {done:{}, misses:0};
+  return p[id];
+}
+function modDone(m){ const p = modProg(m.id); return qsFor(m).filter((_, i) => p.done[i]).length; }
+function modComplete(m){ const qs = qsFor(m); return qs.length > 0 && modDone(m) === qs.length; }
+
+function renderModules(){
+  const list = $('module-list'); if (!list) return;
+  const cl = $('course-line'); if (cl) cl.textContent = 'Курс «Корни EYWA» · ' + allModules().length + ' тем';
+  list.replaceChildren();
+  $('role-chip').textContent = roleTitle(state.role);
+  $('role-hint').textContent = state.role === 'bar'
+    ? 'Вопросы для бара: джин, бутылки, крепость, замена, старт-лист, безопасность.'
+    : 'Вопросы для зала: джин, гость, подача, старт-лист, безопасность.';
+  for (const m of allModules()) {
+    const qs = qsFor(m); if (!qs.length) continue;
+    const total = qs.length, done = modDone(m);
+    const card = el('button', 'card mod'); card.type = 'button';
+    const top = el('div', 'row');
+    top.append(el('b', null, m.title), el('span', 'pill', done + '/' + total));
+    card.append(top, el('span', 'muted', m.sub));
+    const track = el('div', 'track'); const fill = el('i');
+    fill.style.width = Math.round(done / total * 100) + '%';
+    track.append(fill); card.append(track);
+    card.append(el('span', 'muted', done === total ? 'Пройдено · можно заново' : (done ? 'Продолжить' : 'Начать')));
+    card.onclick = () => { state.openMod = m.id; save(); go('v-module'); renderModule(); };
+    list.append(card);
+  }
+}
+
+const Q_TIME = 60000;
+let tickTimer = null;
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function stopTick(){ if (tickTimer) { clearInterval(tickTimer); tickTimer = null; } }
+function roundStore(){
+  if (!state.rounds || typeof state.rounds !== 'object') state.rounds = {};
+  if (!state.rounds[state.role]) state.rounds[state.role] = {};
+  return state.rounds[state.role];
+}
+function newRound(m, list){
+  const rs = roundStore(), qs = qsFor(m);
+  const base = (list && list.length) ? list.slice() : qs.map((_, i) => i);
+  rs[m.id] = {list: shuffle(base), pos: 0, wrong: [], cur: null, answered: false};
+  save();
+  return rs[m.id];
+}
+function roundOf(m){
+  const rs = roundStore();
+  let R = rs[m.id];
+  if (!R || !Array.isArray(R.list) || !R.list.length) R = newRound(m);
+  return R;
+}
+
+function renderModule(){
+  stopTick();
+  const m = allModules().find(x => x.id === state.openMod); if (!m) { go('v-home'); return; }
+  const qs = qsFor(m);
+  $('mod-title').textContent = m.title;
+  $('mod-sub').textContent = m.sub;
+  const body = $('mod-body'); body.replaceChildren();
+  const R = roundOf(m);
+  if (R.pos >= R.list.length) { renderResult(m, body); return; }
+  const idx = R.list[R.pos], q = qs[idx];
+  if (!q) { R.pos = R.list.length; save(); renderResult(m, body); return; }
+  if (!R.cur || R.cur.idx !== idx) {
+    R.cur = {idx: idx, order: shuffle(q.a.map((_, i) => i)), until: Date.now() + Q_TIME, answered: false, pick: null, timeout: false};
+    R.answered = false;
+    save();
+  }
+  $('mod-count').textContent = 'Вопрос ' + (R.pos + 1) + ' из ' + R.list.length;
+
+  const card = el('div', 'card');
+  const top = el('div', 'qtime');
+  const tm = el('span', 'tm', '1:00'); tm.id = 'q-tm';
+  top.append(el('span', 'muted', 'На вопрос — 1 минута'), tm);
+  const bar = el('div', 'qbar'); bar.id = 'q-bar';
+  const fill = el('i'); fill.id = 'q-fill'; bar.append(fill);
+  card.append(top, bar, el('p', null, q.q));
+
+  const qb = el('div', 'q'); qb.id = 'q-opts';
+  R.cur.order.forEach((ai, pos) => {
+    const btn = el('button', null, q.a[ai]); btn.type = 'button';
+    btn.onclick = () => answerQ(pos, false);
+    qb.append(btn);
+  });
+  const fb = el('div', 'fb'); fb.id = 'q-fb';
+  card.append(qb, fb);
+  body.append(card);
+
+  if (R.answered) { showAnswered(q, qb, fb, R); return; }
+  runTick();
+}
+
+function showAnswered(q, qb, fb, R){
+  const correctPos = R.cur.order.indexOf(q.c);
+  const pick = R.cur.pick;
+  const good = pick === correctPos;
+  [...qb.children].forEach((b, i) => {
+    b.disabled = true;
+    if (i === correctPos) b.dataset.state = 'good';
+    if (i === pick && !good) b.dataset.state = 'bad';
+  });
+  fb.className = 'fb on ' + (good ? 'good' : 'bad');
+  fb.replaceChildren();
+  fb.append(el('b', null, R.cur.timeout ? 'Время вышло. ' : (good ? 'Верно. ' : 'Не совсем. ')), q.why || '');
+  if (q.chef) fb.append(el('em', null, q.chef));
+  const actions = el('div'); actions.style.marginTop = '12px';
+  const last = R.pos + 1 >= R.list.length;
+  const next = el('button', 'primary', last ? 'Завершить круг' : 'Дальше');
+  next.type = 'button'; next.style.width = '100%';
+  next.onclick = () => { R.pos += 1; R.cur = null; R.answered = false; save(); renderModule(); renderModules(); };
+  actions.append(next); fb.append(actions);
+}
+
+function answerQ(pickPos, timeout){
+  const m = allModules().find(x => x.id === state.openMod); if (!m) return;
+  const qs = qsFor(m), R = roundOf(m), p = modProg(m.id);
+  if (!R.cur || R.answered) return;
+  stopTick();
+  R.answered = true;
+  R.cur.pick = pickPos; R.cur.timeout = !!timeout;
+  const q = qs[R.cur.idx];
+  const correctPos = R.cur.order.indexOf(q.c);
+  const good = pickPos === correctPos;
+  if (!good) { R.wrong.push(R.cur.idx); p.misses = (p.misses || 0) + 1; }
+  else { p.done[R.cur.idx] = true; paintTree(); }
+  save();
+  showAnswered(q, $('q-opts'), $('q-fb'), R);
+  renderModules();
+}
+
+function runTick(){
+  stopTick();
+  const m = allModules().find(x => x.id === state.openMod); if (!m) return;
+  const R = roundOf(m); if (!R.cur || R.answered) return;
+  const tmEl = $('q-tm'), barEl = $('q-bar'), fillEl = $('q-fill');
+  const upd = () => {
+    const left = R.cur.until - Date.now();
+    const sec = Math.max(0, Math.ceil(left / 1000));
+    if (tmEl) { tmEl.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); tmEl.classList.toggle('hot', sec <= 10); }
+    if (barEl) barEl.classList.toggle('hot', sec <= 10);
+    if (fillEl) fillEl.style.width = Math.max(0, Math.min(100, left / Q_TIME * 100)) + '%';
+    if (left <= 0 && !R.answered) { stopTick(); answerQ(-1, true); }
+  };
+  upd();
+  tickTimer = setInterval(upd, 250);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && $('v-module') && $('v-module').classList.contains('on')) {
+    const m = allModules().find(x => x.id === state.openMod);
+    if (m) { const R = roundOf(m); if (R.cur && !R.answered && R.pos < R.list.length) runTick(); }
+  }
+});
+
+function renderResult(m, body){
+  const R = roundOf(m);
+  const total = R.list.length, wrong = R.wrong.length, right = total - wrong;
+  const fresh = checkAchievements();
+  if (fresh.length) {
+    save(); upsertClub();
+    toast('Ачивка: ' + fresh.map(a => a.t).join(', ') + ' · бонус: ' + fresh.map(a => a.b).join('; '));
+  } else upsertClub();
+  $('mod-count').textContent = 'Готово';
+  const card = el('div', 'card');
+  card.append(el('h3', null, 'Круг завершён · ' + m.title));
+  card.append(el('p', null, 'Верно: ' + right + ' из ' + total + '. ' + (wrong ? 'Осталось вопросов: ' + wrong + '.' : 'Ошибок нет.')));
+  const all = qsFor(m).length, done = modDone(m), misses = modProg(m.id).misses || 0;
+  card.append(el('p', 'muted', 'Пройдено в модуле: ' + done + ' из ' + all + (misses ? ' · ошибок по пути: ' + misses : ' · без ошибок')));
+  if (wrong) {
+    const b = el('button', 'primary', 'Пройти ошибки заново (' + wrong + ')'); b.type = 'button'; b.style.width = '100%';
+    b.onclick = () => { newRound(m, R.wrong.slice()); renderModule(); };
+    card.append(b);
+  }
+  const again = el('button', wrong ? 'ghost' : 'primary', 'Пройти все ' + all + ' заново');
+  again.type = 'button'; again.style.width = '100%'; again.style.marginTop = '9px';
+  again.onclick = () => { newRound(m); renderModule(); };
+  card.append(again);
+  const back = el('button', 'ghost', 'К списку тестов'); back.type = 'button'; back.style.width = '100%'; back.style.marginTop = '9px';
+  back.onclick = () => { go('v-home'); renderModules(); };
+  card.append(back);
+  body.append(card);
+}
+
+function askRole(){
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = 'Кто ты в EYWA?';
+  body.append(el('p', 'muted', 'От роли зависит набор тестов. Сменить можно в профиле в любой момент.'));
+  const add = (role, title, desc) => {
+    const b = el('button', 'rolebtn'); b.type = 'button';
+    b.append(el('b', null, title), el('span', 'muted', desc));
+    b.onclick = () => {
+      state.role = role; save(); closeSheet();
+      renderModules(); paintTree(); syncRights(); upsertClub(); renderRating();
+      toast('Роль: ' + roleTitle(role));
+    };
+    body.append(b);
+  };
+  add('bar', 'Бармен', 'Джин, бутылки, крепость, замена, старт-лист, безопасность');
+  add('service', 'Официант', 'Гость, рекомендации, подача, старт-лист, безопасность');
+  showSheet();
+}
+
+/* ---------- имя ---------- */
+function applyName(){
+  displayName = (state.name || tgName || 'Гость').trim() || 'Гость';
+  const w = $('who'); if (w) w.textContent = displayName;
+  const mn = $('me-name'); if (mn) mn.textContent = displayName;
+  const ms = $('me-sub'); if (ms) ms.textContent = state.name ? 'Имя в рейтинге клуба' : 'Имя ещё не указано';
+  const cn = $('change-name'); if (cn) cn.textContent = state.name ? 'Сменить имя' : 'Указать имя';
+}
+function askName(){
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = 'Как тебя зовут?';
+  body.append(el('p', 'muted', 'Имя нужно для рейтинга клуба — под ним тебя видят остальные.'));
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.placeholder = 'Например: Данил Мирашев';
+  inp.maxLength = 40; inp.value = state.name || tgName || ''; inp.autocomplete = 'name';
+  body.append(inp);
+  const ok = el('button', 'primary', 'Сохранить'); ok.type = 'button'; ok.style.marginTop = '12px'; ok.style.width = '100%';
+  const commit = () => {
+    const v = inp.value.trim();
+    if (v.length < 2) { toast('Напиши имя (минимум 2 буквы)'); inp.focus(); return; }
+    state.name = v; save(); applyName(); closeSheet(); syncRights(); upsertClub(); renderRating();
+    toast('Привет, ' + v);
+    if (!state.role) setTimeout(() => askRole(), 350);
+  };
+  ok.onclick = commit;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+  body.append(ok);
+  showSheet();
+  setTimeout(() => { try { inp.focus(); } catch {} }, 60);
+}
+$('change-name').onclick = () => askName();
+
+$('mod-back').onclick = () => { go('v-home'); renderModules(); };
+
+/* ---------- управление тестами ---------- */
+function extraFor(id){ if (!state.extraQ[id]) state.extraQ[id] = []; return state.extraQ[id]; }
+
+function renderAdmin(){
+  const wrap = $('adm-modules'); if (!wrap) return;
+  wrap.replaceChildren();
+  const mods = allModules();
+  $('adm-count').textContent = mods.length + ' тем';
+  for (const m of mods) {
+    const extra = extraFor(m.id);
+    const mine = (state.custom || []).some(c => c.id === m.id);
+    const card = el('div', 'card adm');
+    const top = el('div', 'row');
+    top.append(el('b', null, m.title), el('span', 'pill', (m.qs || []).length + extra.length + ' вопр.'));
+    card.append(top, el('span', 'muted', m.sub || ''));
+    const row = el('div', 'grid2'); row.style.marginTop = '10px';
+    const edit = el('button', null, 'Вопросы'); edit.type = 'button';
+    edit.onclick = () => { state.admOpen = m.id; save(); go('v-admin-q'); renderAdminQ(); };
+    row.append(edit);
+    if (mine) {
+      const del = el('button', 'danger', 'Удалить тему'); del.type = 'button';
+      del.onclick = () => {
+        if (!confirm('Удалить тему «' + m.title + '» вместе с вопросами?')) return;
+        state.custom = (state.custom || []).filter(c => c.id !== m.id);
+        delete state.extraQ[m.id];
+        for (const role of Object.keys(state.progress || {})) delete state.progress[role][m.id];
+        for (const role of Object.keys(state.rounds || {})) delete state.rounds[role][m.id];
+        save(); renderAdmin(); renderModules(); paintTree(); toast('Тема удалена');
+      };
+      row.append(del);
+    } else {
+      const lock = el('span', 'muted', 'тема из карты');
+      row.append(lock);
+    }
+    card.append(row);
+    wrap.append(card);
+  }
+}
+
+function qsAll(m){ return (m.qs || []).concat(extraFor(m.id)); }
+
+function renderAdminQ(){
+  const m = allModules().find(x => x.id === state.admOpen);
+  if (!m) { go('v-admin'); return; }
+  $('admq-title').textContent = m.title;
+  $('admq-sub').textContent = m.sub || '';
+  const wrap = $('admq-list'); wrap.replaceChildren();
+  const list = qsAll(m);
+  $('admq-count').textContent = list.length + ' вопросов';
+  if (!list.length) wrap.append(el('p', 'muted', 'Пока пусто. Добавь первый вопрос.'));
+  list.forEach((q, i) => {
+    const builtin = (m.qs || []).length > i;
+    const card = el('div', 'card');
+    const top = el('div', 'row');
+    top.append(el('span', 'pill', String(i + 1)), el('span', 'pill', q.role === 'both' ? 'всем' : roleTitle(q.role)));
+    card.append(top);
+    card.append(el('b', null, q.q));
+    card.append(el('span', 'muted', q.a.map((t, k) => (k === q.c ? '✓ ' : '') + t).join(' · ')));
+    if (builtin) {
+      card.append(el('span', 'muted', 'Вопрос из базовой карты — можно только читать'));
+    } else {
+      const row = el('div', 'grid2'); row.style.marginTop = '10px';
+      const ed = el('button', null, 'Изменить'); ed.type = 'button';
+      ed.onclick = () => questionForm(m.id, i - (m.qs || []).length);
+      const del = el('button', 'danger', 'Удалить'); del.type = 'button';
+      del.onclick = () => {
+        if (!confirm('Удалить вопрос?')) return;
+        extraFor(m.id).splice(i - (m.qs || []).length, 1);
+        save(); renderAdminQ(); renderModules(); toast('Вопрос удалён');
+      };
+      row.append(ed, del); card.append(row);
+    }
+    wrap.append(card);
+  });
+}
+
+function questionForm(moduleId, extraIndex){
+  const m = allModules().find(x => x.id === moduleId); if (!m) return;
+  const list = extraFor(moduleId);
+  const editing = extraIndex != null && extraIndex >= 0 && extraIndex < list.length;
+  const q = editing ? list[extraIndex] : {role:'both', q:'', a:['','',''], c:0, why:'', chef:''};
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = editing ? 'Изменить вопрос' : 'Новый вопрос';
+
+  const mkInput = (labelText, value, placeholder) => {
+    const l = el('label', null, labelText);
+    const inp = document.createElement('input'); inp.type = 'text';
+    if (value) inp.value = value;
+    if (placeholder) inp.placeholder = placeholder;
+    l.append(inp); return {label: l, input: inp};
+  };
+
+  const fText = mkInput('Вопрос', q.q, 'Сколько стоит 50 мл Hendrick’s?');
+  body.append(fText.label);
+
+  const roleWrap = el('label', null, 'Кому задавать');
+  const roleSel = document.createElement('select');
+  for (const [v, t] of [['both','Всем'],['bar','Только бармену'],['service','Только официанту']]) {
+    const o = document.createElement('option'); o.value = v; o.textContent = t;
+    if (q.role === v) o.selected = true;
+    roleSel.append(o);
+  }
+  roleWrap.append(roleSel); body.append(roleWrap);
+
+  const optInputs = [];
+  const optWrap = el('div');
+  optWrap.append(el('p', 'muted', 'Варианты ответа. Пустые поля можно не заполнять.'));
+  for (let i = 0; i < 4; i++) {
+    const l = el('label', null, 'Вариант ' + (i + 1) + (i === q.c ? '  ← верный' : ''));
+    const inp = document.createElement('input'); inp.type = 'text';
+    if (q.a[i]) inp.value = q.a[i];
+    l.append(inp); optWrap.append(l); optInputs.push({label: l, input: inp});
+  }
+  body.append(optWrap);
+
+  const correctWrap = el('label', null, 'Верный вариант');
+  const correctSel = document.createElement('select');
+  for (let i = 0; i < 4; i++) {
+    const o = document.createElement('option'); o.value = String(i); o.textContent = 'Вариант ' + (i + 1);
+    if (q.c === i) o.selected = true;
+    correctSel.append(o);
+  }
+  correctWrap.append(correctSel); body.append(correctWrap);
+
+  const fWhy = mkInput('Почему так', q.why, 'Короткое объяснение после ответа');
+  body.append(fWhy.label);
+  const fChef = mkInput('Строка от шефа (необязательно)', q.chef, 'Шеф: …');
+  body.append(fChef.label);
+
+  const saveBtn = el('button', 'primary', editing ? 'Сохранить' : 'Добавить вопрос');
+  saveBtn.type = 'button'; saveBtn.style.width = '100%';
+  saveBtn.onclick = () => {
+    const text = fText.input.value.trim();
+    const opts = optInputs.map(o => o.input.value.trim()).filter(Boolean);
+    if (!text) { toast('Нужен текст вопроса'); return; }
+    if (opts.length < 2) { toast('Нужно хотя бы два варианта'); return; }
+    const cIdx = Number(correctSel.value);
+    if (cIdx >= opts.length) { toast('Верный вариант пустой — выбери другой'); return; }
+    const rec = {role: roleSel.value, q: text, a: opts, c: cIdx, why: fWhy.input.value.trim(), chef: fChef.input.value.trim()};
+    if (editing) list[extraIndex] = rec; else list.push(rec);
+    save(); closeSheet(); renderAdminQ(); renderModules(); paintTree();
+    toast(editing ? 'Вопрос обновлён' : 'Вопрос добавлен');
+  };
+  body.append(saveBtn);
+  showSheet();
+}
+
+function moduleForm(){
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = 'Новая тема';
+  const mk = (t, ph) => {
+    const l = el('label', null, t);
+    const i = document.createElement('input'); i.type = 'text'; i.placeholder = ph;
+    l.append(i); body.append(l); return i;
+  };
+  const title = mk('Название темы', 'Коньяк и бренди');
+  const sub = mk('Подзаголовок', 'Hennessy VS и Абрау-Дюрсо');
+  const btn = el('button', 'primary', 'Создать тему');
+  btn.type = 'button'; btn.style.width = '100%';
+  btn.onclick = () => {
+    const t = title.value.trim();
+    if (!t) { toast('Нужно название'); return; }
+    const id = 'u' + Date.now();
+    state.custom.push({id, title: t, sub: sub.value.trim(), qs: []});
+    state.extraQ[id] = [];
+    save(); closeSheet(); renderAdmin(); renderModules(); paintTree();
+    toast('Тема создана');
+  };
+  body.append(btn);
+  showSheet();
+}
+
+$('open-admin').onclick = () => { go('v-admin'); renderAdmin(); };
+$('adm-back').onclick = () => { go('v-me'); syncRights(); };
+$('adm-new-module').onclick = () => moduleForm();
+$('admq-back').onclick = () => { go('v-admin'); renderAdmin(); };
+$('admq-new').onclick = () => questionForm(state.admOpen, null);
+
+
+
+/* ---------- алкоголь ---------- */
+function renderCats(){
+  const wrap = $('cats'); wrap.replaceChildren();
+  const cats = ['Все', ...new Set(state.bottles.map(b => (b.category || 'Без категории').split('·')[0].trim()))];
+  for (const c of cats) {
+    const b = el('button', 'chip', c); b.setAttribute('aria-pressed', String((c === 'Все' && !filter) || filter === c));
+    b.onclick = () => { filter = c === 'Все' ? '' : c; renderCats(); renderBottles(); };
+    wrap.append(b);
+  }
+}
+function renderBottles(){
+  const wrap = $('bottle-list'); wrap.replaceChildren();
+  const q = $('search').value.trim().toLowerCase();
+  const items = state.bottles.filter(b => {
+    const hay = `${b.name} ${b.category} ${b.country} ${b.volume || ''} ${b.price || ''} ${b.ingredients || ''} ${b.cocktails || ''} ${b.note || ''}`.toLowerCase();
+    const okQ = !q || hay.includes(q);
+    const okC = !filter || (b.category || '').toLowerCase().includes(filter.toLowerCase());
+    return okQ && okC;
+  });
+  $('bottle-empty').hidden = items.length > 0;
+  for (const b of items) {
+    const card = el('button', 'bcard');
+    card.type = 'button';
+    if (b.photo) { const img = el('img'); img.src = b.photo; img.alt = b.name; card.append(img); }
+    else card.append(el('div','ph','нет фото'));
+    const txt = el('div','txt');
+    txt.append(el('b', null, b.name || 'Без названия'));
+    txt.append(el('span', null, [b.category || '', b.volume || ''].filter(Boolean).join(' · ')));
+    if (b.price) txt.append(el('span', 'price', b.price));
+    card.append(txt);
+    card.onclick = () => openBottle(b.id);
+    wrap.append(card);
+  }
+  renderCats();
+}
+$('search').addEventListener('input', renderBottles);
+
+function field(label, value, type){
+  const l = el('label', null, label);
+  const input = type === 'textarea' ? el('textarea') : el('input');
+  if (type === 'textarea') input.rows = 3; else input.type = 'text';
+  input.value = value || '';
+  l.append(input); return {wrap:l, input};
+}
+
+function openBottle(id){
+  const b = id ? state.bottles.find(x => x.id === id) : null;
+  const draft = b ? {...b} : {id:'b' + Date.now(), name:'', category:''};
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = b ? (canEdit ? 'Карточка' : 'Карточка') : 'Новая бутылка';
+
+  if (b && b.photo) { const img = el('img','bottle-img'); img.src = b.photo; img.alt = draft.name; body.append(img); }
+
+  if (!canEdit) {
+    const dl = el('dl');
+    for (const [key, label] of FIELDS) {
+      if (!draft[key]) continue;
+      dl.append(el('dt', null, label), el('dd', null, draft[key]));
+    }
+    if (!dl.children.length) body.append(el('p','muted','Карточка пока не заполнена.'));
+    body.append(dl);
+    return showSheet();
+  }
+
+  const inputs = {};
+  const wrap = el('div','grid2');
+  for (const [key, label, type] of FIELDS.slice(1)) {
+    const f = field(label, draft[key], type); inputs[key] = f.input; wrap.append(f.wrap);
+  }
+  const nameF = field('Название', draft.name); inputs.name = nameF.input;
+  body.append(nameF.wrap, wrap);
+
+  const photoLabel = el('label', null, 'Фото бутылки');
+  const photoInput = el('input'); photoInput.type = 'file'; photoInput.accept = 'image/*';
+  photoLabel.append(photoInput);
+  body.append(photoLabel);
+  photoInput.onchange = async () => {
+    const f = photoInput.files && photoInput.files[0];
+    if (!f) return;
+    try { draft.photo = await shrink(f); if (b) { b.photo = draft.photo; save(); } toast('Фото добавлено'); }
+    catch { toast('Не удалось открыть фото'); }
+  };
+
+  const saveBtn = el('button','primary','Сохранить'); saveBtn.type = 'button'; saveBtn.style.marginTop = '14px'; saveBtn.style.width = '100%';
+  saveBtn.onclick = () => {
+    for (const [key] of FIELDS) draft[key] = (inputs[key] ? inputs[key].value : draft[key] || '').trim();
+    if (!draft.name) { toast('Впиши название'); return; }
+    if (b) Object.assign(b, draft); else state.bottles.unshift(draft);
+    save(); closeSheet(); renderBottles(); toast('Сохранено');
+  };
+  body.append(saveBtn);
+  if (b) {
+    const del = el('button','danger','Удалить карточку'); del.type='button'; del.style.marginTop='10px'; del.style.width='100%';
+    del.onclick = () => {
+      if (!confirm('Удалить карточку «' + (b.name || 'без названия') + '»?')) return;
+      state.bottles = state.bottles.filter(x => x.id !== b.id); save(); closeSheet(); renderBottles(); toast('Удалено');
+    };
+    body.append(del);
+  }
+  showSheet();
+}
+
+function shrink(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const x = c.getContext('2d');
+        x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', 0.82));
+      } catch (e) { rej(e); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+$('add-bottle').onclick = () => openBottle(null);
+
+/* ---------- смена ---------- */
+function renderShift(){
+  $('shift-hint').textContent = list === 'start'
+    ? 'Позиции из прошлого меню, которые ещё можно предложить гостю.'
+    : 'Позиции, которые сейчас недоступны к заказу.';
+  for (const b of $('shift-tabs').children) b.setAttribute('aria-pressed', String(b.dataset.list === list));
+  const wrap = $('shift-list'); wrap.replaceChildren();
+  const items = state[list];
+  if (!items.length) { wrap.append(el('p','empty', list === 'start' ? 'Старт-лист пуст.' : 'Стоп-лист пуст.')); return; }
+  for (const item of items) {
+    const card = el('div','card');
+    const row = el('div','row');
+    row.append(el('b', null, item.title));
+    if (list === 'start' && item.remaining) row.append(el('span','muted', 'осталось ' + item.remaining));
+    card.append(row);
+    if (item.note) card.append(el('p','muted', item.note));
+    if (canEdit) {
+      const actions = el('div','row'); actions.style.marginTop = '10px';
+      const move = el('button','ghost', list === 'start' ? 'Закончилась' : 'Вернуть в старт');
+      move.type = 'button';
+      move.onclick = () => {
+        const idx = state[list].indexOf(item); if (idx < 0) return;
+        state[list].splice(idx, 1);
+        state[list === 'start' ? 'stop' : 'start'].push({title:item.title, note:item.note, remaining:list === 'start' ? '' : item.remaining});
+        save(); renderShift(); toast(list === 'start' ? 'Перенесено в стоп-лист' : 'Возвращено в старт-лист');
+      };
+      const del = el('button','danger','Удалить'); del.type = 'button';
+      del.onclick = () => { state[list] = state[list].filter(x => x !== item); save(); renderShift(); };
+      actions.append(move, del); card.append(actions);
+    }
+    wrap.append(card);
+  }
+}
+$('shift-tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-list]'); if (!b) return;
+  list = b.dataset.list; renderShift();
+});
+$('add-shift').onclick = () => {
+  const body = $('sheet-body'); body.replaceChildren();
+  $('sheet-title').textContent = list === 'start' ? 'Позиция в старт-лист' : 'Позиция в стоп-лист';
+  const t = field('Позиция', ''); const rem = field('Осталось', ''); const note = field('Комментарий', '', 'textarea');
+  body.append(t.wrap);
+  if (list === 'start') body.append(rem.wrap);
+  body.append(note.wrap);
+  const ok = el('button','primary','Добавить'); ok.type='button'; ok.style.marginTop='14px'; ok.style.width='100%';
+  ok.onclick = () => {
+    const title = t.input.value.trim(); if (!title) { toast('Впиши название позиции'); return; }
+    state[list].push({title, remaining: list === 'start' ? rem.input.value.trim() : '', note: note.input.value.trim()});
+    save(); closeSheet(); renderShift(); toast('Добавлено');
+  };
+  body.append(ok); showSheet();
+};
+
+
+/* ---------- чек-лист смены ---------- */
+const CK_PIN = '2468';
+let shiftMode = 'lists';
+
+function normCheck(){
+  if (!state.check || typeof state.check !== 'object') state.check = {open: [], close: []};
+  if (!Array.isArray(state.check.open)) state.check.open = [];
+  if (!Array.isArray(state.check.close)) state.check.close = [];
+  if (state.ckTab !== 'open' && state.ckTab !== 'close') state.ckTab = 'open';
+  if (typeof state.admin !== 'boolean') state.admin = false;
+}
+function ckList(){ normCheck(); return state.check[state.ckTab]; }
+function openLb(src){
+  const lb = document.createElement('div'); lb.className = 'lb';
+  const im = document.createElement('img'); im.src = src;
+  lb.append(im); lb.onclick = () => lb.remove(); document.body.append(lb);
+}
+function renderCheck(){
+  normCheck();
+  const adm = !!state.admin;
+  $('ck-addrow').hidden = !adm;
+  $('ck-reset').hidden = !adm;
+  $('ck-admin').textContent = adm ? 'Выйти из режима администратора' : 'Вход для администратора зала';
+  $('ck-adm-state').textContent = adm
+    ? 'Режим администратора зала: можно добавлять и править пункты'
+    : 'Режим персонала: галочки и фото';
+  for (const b of $('ck-tabs').children) b.setAttribute('aria-pressed', String(b.dataset.list === state.ckTab));
+  const items = ckList();
+  const done = items.filter(i => i.done).length;
+  $('ck-prog').textContent = items.length ? (done + ' из ' + items.length + ' выполнено') : 'Пунктов пока нет — добавь первый.';
+  const wrap = $('ck-list'); wrap.replaceChildren();
+  items.forEach((it, n) => {
+    const card = el('div', 'ck' + (it.done ? ' done' : ''));
+    const lab = el('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!it.done;
+    cb.onchange = () => { it.done = cb.checked; it.at = it.done ? Date.now() : 0; save(); renderCheck(); };
+    lab.append(cb, el('span', null, it.text));
+    card.append(lab);
+    if (it.done && it.at) {
+      card.append(el('div', 'meta', 'Отмечено: ' + new Date(it.at).toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})));
+    }
+    if (it.photos && it.photos.length) {
+      const ph = el('div', 'photos');
+      it.photos.forEach(src => { const im = document.createElement('img'); im.src = src; im.alt = 'Фото'; im.onclick = () => openLb(src); ph.append(im); });
+      card.append(ph);
+    }
+    const acts = el('div', 'acts');
+    const bPhoto = el('button', null, '＋ Фото'); bPhoto.type = 'button';
+    const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.multiple = true; file.hidden = true;
+    bPhoto.onclick = () => file.click();
+    file.onchange = async () => {
+      for (const f of [...file.files]) {
+        try { const src = await shrink(f); if (src) { it.photos = it.photos || []; it.photos.push(src); } } catch {}
+      }
+      save(); renderCheck();
+    };
+    acts.append(bPhoto);
+    if (adm) {
+      const bEdit = el('button', null, 'Изменить'); bEdit.type = 'button';
+      bEdit.onclick = () => { const v = prompt('Текст пункта', it.text); if (v && v.trim()) { it.text = v.trim(); save(); renderCheck(); } };
+      const bDel = el('button', null, 'Удалить'); bDel.type = 'button';
+      bDel.onclick = () => { if (confirm('Удалить пункт?')) { items.splice(n, 1); save(); renderCheck(); } };
+      acts.append(bEdit, bDel);
+    }
+    card.append(acts, file);
+    wrap.append(card);
+  });
+}
+$('ck-admin').onclick = () => {
+  if (state.admin) { state.admin = false; save(); renderCheck(); toast('Режим администратора выключен'); return; }
+  const p = prompt('PIN администратора зала'); if (p === null) return;
+  if (String(p).trim() === CK_PIN) { state.admin = true; save(); renderCheck(); toast('Режим администратора зала включён'); }
+  else toast('Неверный PIN');
+};
+$('ck-add').onclick = () => {
+  if (!state.admin) return;
+  const inp = $('ck-in');
+  const v = inp.value.trim(); if (!v) { inp.focus(); return; }
+  ckList().push({ id: String(Date.now()), text: v, done: false, at: 0, photos: [] });
+  inp.value = ''; save(); renderCheck();
+};
+$('ck-in').addEventListener('keydown', e => { if (e.key === 'Enter') $('ck-add').click(); });
+$('ck-tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-list]'); if (!b) return;
+  state.ckTab = b.dataset.list; save(); renderCheck();
+});
+$('ck-reset').onclick = () => {
+  if (!state.admin) return;
+  const items = ckList();
+  if (!items.length || !confirm('Снять все галочки? Фото останутся.')) return;
+  items.forEach(i => { i.done = false; i.at = 0; });
+  save(); renderCheck(); toast('Галочки сняты');
+};
+function renderShiftMode(){
+  $('shift-lists').hidden = shiftMode !== 'lists';
+  $('shift-check').hidden = shiftMode !== 'check';
+  for (const b of $('shift-mode').children) b.setAttribute('aria-pressed', String(b.dataset.mode === shiftMode));
+  if (shiftMode === 'lists') renderShift(); else renderCheck();
+}
+$('shift-mode').addEventListener('click', e => {
+  const b = e.target.closest('button[data-mode]'); if (!b) return;
+  shiftMode = b.dataset.mode; renderShiftMode();
+});
+
+/* ---------- профиль ---------- */
+$('owner').addEventListener('change', e => {
+  const v = e.target.value.replace(/\D/g, '');
+  state.owner = v; save(); syncRights(); toast(v ? 'Права закреплены за ID ' + v : 'Права открыты всем');
+});
+$('change-role').onclick = () => askRole();
+$('seed').onclick = () => {
+  const n = seedMissing();
+  save(); renderBottles();
+  toast(n ? ('Добавлено позиций: ' + n) : 'Все позиции уже в каталоге');
+};
+$('export').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'eywa-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$('import-btn').onclick = () => $('import-file').click();
+$('import-file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data || typeof data !== 'object') throw new Error('bad');
+    Object.assign(state, {bottles:data.bottles || [], start:data.start || [], stop:data.stop || [], owner:data.owner || state.owner, quiz:!!data.quiz, check:(data.check && typeof data.check === 'object') ? data.check : state.check, admin:!!data.admin, rounds:(data.rounds && typeof data.rounds === 'object') ? data.rounds : {}, name: data.name || state.name});
+    normCheck(); renderCheck(); applyName();
+    save(); syncRights(); paintTree(); toast('Копия загружена');
+  } catch { toast('Файл не подошёл'); }
+  e.target.value = '';
+};
+$('wipe').onclick = () => {
+  if (!confirm('Удалить все карточки и списки на этом устройстве?')) return;
+  state.bottles = []; state.start = []; state.stop = []; state.quiz = false; state.check = {open:[], close:[]}; state.admin = false; state.rounds = {}; save(); syncRights(); paintTree(); renderCheck(); toast('Данные удалены');
+};
+
+/* ---------- навигация и шторка ---------- */
+function go(id){
+  if (id !== 'v-module') stopTick();
+  for (const sec of document.querySelectorAll('.view')) sec.classList.toggle('on', sec.id === id);
+  const navId = (id === 'v-module') ? 'v-home' : ((id === 'v-admin' || id === 'v-admin-q') ? 'v-me' : id);
+  for (const n of document.querySelectorAll('nav button')) {
+    if (n.dataset.view === navId) n.setAttribute('aria-current', 'page');
+    else n.removeAttribute('aria-current');
+  }
+  if (id === 'v-rating') { renderRating(); pullResults(); }
+  try { window.scrollTo({top:0}); } catch {}
+}
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-view]'); if (!b) return;
+  go(b.dataset.view);
+});
+function showSheet(){ $('sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeSheet(){ $('sheet').classList.remove('on'); document.body.style.overflow = ''; }
+$('sheet-close').onclick = closeSheet;
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+
+/* ---------- старт ---------- */
+(async () => {
+  if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#060a12'); tg.setBackgroundColor && tg.setBackgroundColor('#060a12'); } catch {} }
+  await load();
+  normCheck();
+  applyName();
+  if (state.contentV !== CONTENT_V) { state.progress = {}; state.contentV = CONTENT_V; save(); }
+  paintTree();
+  if (!state.bottles.length) { seedMissing(); save(); }
+  syncRights();
+  renderModules();
+  const freshAch = checkAchievements();
+  if (freshAch.length) save();
+  upsertClub();
+  renderRating();
+  pullResults();
+  renderBottles();
+  renderShiftMode();
+  if (!state.name) askName(); else if (!state.role) askRole();
+  setInterval(() => {
+    if (document.getElementById('v-rating') && document.getElementById('v-rating').classList.contains('on')) pullResults();
+  }, 15000);
+})();
+</script>
+</body>
+</html>
