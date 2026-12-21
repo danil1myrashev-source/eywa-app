@@ -3482,3 +3482,72 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
   else setTimeout(boot, 0);
 })();
 </script>
+<script>
+/* ==== EYWA · правка v4: общие старт-лист и стоп-лист ==== */
+(function () {
+  const LISTS_ID = '__eywa_lists';
+  const WARN = [];
+  let pushTimer = null, pulling = false;
+
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  function warn(s){ WARN.push(s); }
+  function canCk(){ try { return !!canEdit || !!state.admin; } catch (e) { return false; } }
+  function api(q){ return (SYNC.url || '') + '/rest/v1/' + q; }
+  function H(extra){
+    try { if (typeof syncHeaders === 'function') return syncHeaders(extra); } catch (e) {}
+    const h = { apikey: SYNC.key || '', Authorization: 'Bearer ' + (SYNC.key || '') };
+    return extra ? Object.assign(h, extra) : h;
+  }
+  function clock(ts){ try { return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function say(t, bad){
+    const n = document.getElementById('sh-sync');
+    if (n) { n.textContent = t || ''; n.style.color = bad ? 'var(--bad)' : ''; }
+  }
+  function curKey(){ try { return list === 'stop' ? 'stop' : 'start'; } catch (e) { return 'start'; } }
+
+  /* ---------- нормализация ---------- */
+  function normAll(){
+    if (!state.delL || typeof state.delL !== 'object') state.delL = { start: {}, stop: {} };
+    if (!state.delL.start) state.delL.start = {};
+    if (!state.delL.stop) state.delL.stop = {};
+    if (!Array.isArray(state.start)) state.start = [];
+    if (!Array.isArray(state.stop)) state.stop = [];
+    state.start = state.start.map(normL).filter(Boolean);
+    state.stop = state.stop.map(normL).filter(Boolean);
+    if (!state.listsTs) state.listsTs = 0;
+  }
+  function normL(it){
+    let o;
+    if (typeof it === 'string') o = { text: it };
+    else if (it && typeof it === 'object') o = Object.assign({}, it);
+    else return null;
+    o.text = String(o.text != null ? o.text : (o.name != null ? o.name : (o.t != null ? o.t : ''))).trim();
+    if (!o.text) return null;
+    o.note = String(o.note != null ? o.note : (o.sub != null ? o.sub : (o.d != null ? o.d : '')));
+    o.id = String(o.id || ('l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)));
+    o.u = +o.u || +o.at || Date.now();
+    o.c = +o.c || (/^\d+$/.test(o.id) ? +o.id : o.u);
+    return o;
+  }
+  function canon(it){ return { id: it.id, text: it.text, note: it.note || '', u: +it.u || 0, c: +it.c || 0 }; }
+  function canonList(arr){ return (arr || []).map(canon).sort(function (a, b) { return (a.c - b.c) || String(a.id).localeCompare(String(b.id)); }); }
+  function canonDel(d){ const o = {}; Object.keys(d || {}).sort().forEach(function (k) { o[k] = +d[k] || 0; }); return o; }
+
+  /* ---------- слияние ---------- */
+  function mergeLists(localDoc, remoteDoc) {
+    const out = { start: [], stop: [] }, del = { start: {}, stop: {} };
+    ['start', 'stop'].forEach(function (k) {
+      const d = Object.assign({}, (localDoc.del || {})[k] || {});
+      const rd = (remoteDoc.del || {})[k] || {};
+      Object.keys(rd).forEach(function (id) { d[id] = Math.max(+d[id] || 0, +rd[id] || 0); });
+      const map = {};
+      [((localDoc[k]) || []), ((remoteDoc[k]) || [])].forEach(function (arr) {
+        arr.forEach(function (it) {
+          if (!it || !it.id) return;
+          const prev = map[it.id];
+          if (!prev || (+it.u || 0) > (+prev.u || 0)) map[it.id] = it;
+        });
+      });
+      out[k] = Object.keys(map).map(function (id) { return map[id]; })
+        .filter(function (it) { return !(d[it.id] && +d[it.id] >= (+it.u || 0)); })
+        .sort(function (x, y) { return ((+x.c || 0) - (+y.c || 0)) || String(
