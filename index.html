@@ -1838,3 +1838,1647 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
   else setTimeout(boot, 0);
 })();
 </script>
+<script>
+/* ==== EYWA · правка v3: общие чек-листы, фото к пунктам, владелец, диагностика облака ==== */
+(function () {
+  const SHARED_ID = '__eywa_shared';
+  const PHOTO_PREFIX = '__eywa_ph_';
+  const WARN = [];
+  let pushTimer = null, pulling = false;
+
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  function warn(s){ WARN.push(s); }
+  function iAmOwner(){ try { return !!canEdit; } catch (e) { return false; } }
+  function canCk(){ try { return !!canEdit || !!state.admin; } catch (e) { return false; } }
+  function api(q){ return (SYNC.url || '') + '/rest/v1/' + q; }
+  function H(extra){
+    try { if (typeof syncHeaders === 'function') return syncHeaders(extra); } catch (e) {}
+    const h = { apikey: SYNC.key || '', Authorization: 'Bearer ' + (SYNC.key || '') };
+    return extra ? Object.assign(h, extra) : h;
+  }
+  function clock(ts){ try { return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function stamp(ts){ try { return new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function say(t, bad){
+    const n = document.getElementById('ck-sync');
+    if (n) { n.textContent = t || ''; n.style.color = bad ? 'var(--bad)' : ''; }
+  }
+
+  /* ---------- нормализация ---------- */
+  function normCK() {
+    try { if (typeof normCheck === 'function') normCheck(); } catch (e) {}
+    if (!state.del || typeof state.del !== 'object') state.del = { open: {}, close: {} };
+    if (!state.del.open) state.del.open = {};
+    if (!state.del.close) state.del.close = {};
+    if (!state.photos || typeof state.photos !== 'object') state.photos = {};
+    if (!state.sharedTs) state.sharedTs = 0;
+    if (!state.check || typeof state.check !== 'object') state.check = { open: [], close: [] };
+    if (!Array.isArray(state.check.open)) state.check.open = [];
+    if (!Array.isArray(state.check.close)) state.check.close = [];
+  }
+  function itemTime(it){ return +it.u || +it.at || 0; }
+  function itemBorn(it){ return +it.c || (/^\d+$/.test(String(it.id)) ? +it.id : itemTime(it)); }
+  function photoSrc(pid){
+    if (!pid) return '';
+    if (state.photos[pid]) return state.photos[pid];
+    return String(pid).indexOf('data:') === 0 ? pid : '';
+  }
+  function normItem(it) {
+    if (!it) return null;
+    it.id = String(it.id || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)));
+    it.text = String(it.text == null ? '' : it.text);
+    it.done = !!it.done;
+    it.at = +it.at || 0;
+    it.u = +it.u || it.at || Date.now();
+    it.c = itemBorn(it);
+    it.by = it.by || '';
+    it.byName = it.byName || '';
+    if (!Array.isArray(it.photos)) it.photos = [];
+    it.photos = it.photos.map(function (p) {
+      if (typeof p === 'string' && p.indexOf('data:') === 0) {
+        const nid = 'p' + it.c.toString(36) + Math.random().toString(36).slice(2, 6);
+        state.photos[nid] = p;
+        return nid;
+      }
+      return String(p);
+    }).filter(Boolean);
+    return it;
+  }
+  function normalizeAll() {
+    normCK();
+    state.check.open = state.check.open.map(normItem).filter(Boolean);
+    state.check.close = state.check.close.map(normItem).filter(Boolean);
+  }
+  function canon(it) {
+    return { id: it.id, text: it.text, done: !!it.done, at: +it.at || 0, u: itemTime(it), c: itemBorn(it), by: it.by || '', byName: it.byName || '', photos: (it.photos || []).slice() };
+  }
+  function canonList(arr){ return (arr || []).map(canon).sort(function (a, b) { return (a.c - b.c) || String(a.id).localeCompare(String(b.id)); }); }
+  function canonDel(d){ const o = {}; Object.keys(d || {}).sort().forEach(function (k) { o[k] = +d[k] || 0; }); return o; }
+
+  /* ---------- слияние ---------- */
+  function mergeDocs(a, b) {
+    const out = { open: [], close: [] }, del = { open: {}, close: {} };
+    ['open', 'close'].forEach(function (k) {
+      const d = Object.assign({}, (a.del || {})[k] || {});
+      const bd = (b.del || {})[k] || {};
+      Object.keys(bd).forEach(function (id) { d[id] = Math.max(+d[id] || 0, +bd[id] || 0); });
+      const map = {};
+      [((a.check || {})[k] || []), ((b.check || {})[k] || [])].forEach(function (arr) {
+        arr.forEach(function (it) {
+          if (!it || !it.id) return;
+          const prev = map[it.id];
+          if (!prev || itemTime(it) > itemTime(prev)) map[it.id] = it;
+        });
+      });
+      out[k] = Object.keys(map).map(function (id) { return map[id]; })
+        .filter(function (it) { return !(d[it.id] && +d[it.id] >= itemTime(it)); })
+        .sort(function (x, y) { return (itemBorn(x) - itemBorn(y)) || String(x.id).localeCompare(String(y.id)); });
+      del[k] = d;
+    });
+    return { check: out, del: del };
+  }
+
+  /* ---------- облако ---------- */
+  function hasLocal(){ normCK(); return (state.check.open.length + state.check.close.length) > 0; }
+
+  async function pushShared() {
+    if (!SYNC.url) { say('облако не настроено', true); return false; }
+    normCK();
+    const ts = Date.now();
+    const doc = { v: 1, ts: ts, owner: state.owner || '',
+      check: { open: state.check.open.map(canon), close: state.check.close.map(canon) },
+      del: { open: canonDel(state.del.open), close: canonDel(state.del.close) } };
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: SHARED_ID, name: JSON.stringify(doc), ts: ts }])
+      });
+      if (!res.ok) {
+        let t = ''; try { t = await res.text(); } catch (e) {}
+        say('облако не приняло (' + res.status + ') ' + String(t).slice(0, 90), true);
+        return false;
+      }
+      state.sharedTs = ts;
+      say('сохранено ' + clock(ts));
+      try { save(); } catch (e) {}
+      return true;
+    } catch (e) { say('облако недоступно: ' + (e && e.message ? e.message : 'нет сети'), true); return false; }
+  }
+  function schedulePush(){ clearTimeout(pushTimer); pushTimer = setTimeout(pushShared, 500); }
+
+  async function pullShared() {
+    if (!SYNC.url || pulling) return;
+    pulling = true;
+    try {
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=ts'), { headers: H() });
+      if (!r1.ok) { say('облако не отвечает (' + r1.status + ')', true); return; }
+      const rows1 = await r1.json();
+      if (!rows1 || !rows1.length) { if (hasLocal()) await pushShared(); else say('в облаке пока пусто'); return; }
+      const ts = +rows1[0].ts || 0;
+      if (ts <= (state.sharedTs || 0)) { say('синхронизировано ' + clock(state.sharedTs)); return; }
+      const r2 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=name,ts'), { headers: H() });
+      if (!r2.ok) return;
+      const rows2 = await r2.json();
+      if (!rows2 || !rows2.length) return;
+      let doc = null;
+      try { doc = JSON.parse(rows2[0].name || '{}'); } catch (e) { return; }
+      state.sharedTs = Math.max(ts, state.sharedTs || 0);
+      applyDoc(doc);
+      say('обновлено ' + clock(ts));
+      try { save(); } catch (e) {}
+    } catch (e) { say('облако недоступно', true); }
+    finally { pulling = false; }
+  }
+
+  function applyDoc(doc) {
+    normCK();
+    const remote = { check: { open: (doc.check || {}).open || [], close: (doc.check || {}).close || [] },
+      del: doc.del || { open: {}, close: {} } };
+    const sig = function (c) { return JSON.stringify([canonList(c.open), canonList(c.close), canonDel(c.del.open), canonDel(c.del.close)]); };
+    const before = sig(state.check ? { open: state.check.open, close: state.check.close, del: state.del } : { open: [], close: [], del: state.del });
+    const merged = mergeDocs({ check: state.check, del: state.del }, remote);
+    state.check = { open: merged.check.open.map(normItem), close: merged.check.close.map(normItem) };
+    state.del = merged.del;
+    const after = sig({ open: state.check.open, close: state.check.close, del: state.del });
+    if (!state.owner && doc.owner) { state.owner = String(doc.owner); try { if (typeof syncRights === 'function') syncRights(); } catch (e) {} }
+    if (after !== before) { try { renderCheck2(); } catch (e) {} }
+    if (after !== sig(remote)) schedulePush();
+  }
+
+  /* ---------- фото ---------- */
+  function shrinkCheck(file) {
+    return new Promise(function (res, rej) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k));
+          c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.62));
+        } catch (e) { rej(e); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('image')); };
+      img.src = url;
+    });
+  }
+  async function pushPhoto(pid, data) {
+    if (!SYNC.url) return;
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: PHOTO_PREFIX + pid, name: data, ts: Date.now() }])
+      });
+      if (!res.ok) say('фото не ушло в облако (' + res.status + ')', true);
+    } catch (e) { say('облако недоступно', true); }
+  }
+  async function pullPhotos(ids) {
+    if (!SYNC.url) return 0;
+    const need = (ids || []).filter(function (p) { return p && !photoSrc(p); });
+    if (!need.length) return 0;
+    try {
+      const r = await fetch(api('results?id=in.(' + need.map(function (p) { return PHOTO_PREFIX + p; }).join(',') + ')&select=id,name'), { headers: H() });
+      if (!r.ok) return 0;
+      const rows = await r.json();
+      let got = 0;
+      (rows || []).forEach(function (row) {
+        const pid = String(row.id || '').slice(PHOTO_PREFIX.length);
+        if (pid && row.name) { state.photos[pid] = row.name; got++; }
+      });
+      if (got) { try { save(); } catch (e) {} }
+      return got;
+    } catch (e) { return 0; }
+  }
+  function showPhoto(src){
+    try { if (typeof openLb === 'function') { openLb(src); return; } } catch (e) {}
+    const lb = el('div', 'lb');
+    const im = document.createElement('img'); im.src = src;
+    lb.onclick = function () { lb.remove(); };
+    lb.append(im); document.body.append(lb);
+  }
+  async function attachPhoto(it, file) {
+    try {
+      const src = await shrinkCheck(file);
+      const pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      state.photos[pid] = src;
+      it.photos = (it.photos || []).concat([pid]);
+      it.at = it.at || Date.now();
+      it.by = (typeof uid !== 'undefined' ? uid : '') || '';
+      it.byName = (typeof displayName !== 'undefined' ? displayName : '') || '';
+      it.u = Date.now();
+      try { save(); } catch (e) {}
+      renderCheck2();
+      await pushPhoto(pid, src);
+      await pushShared();
+      try { toast('Фото прикреплено'); } catch (e) {}
+    } catch (e) { try { toast('Не удалось прикрепить фото'); } catch (e2) {} }
+  }
+
+  /* ---------- рисование ---------- */
+  function renderCheck2() {
+    normCK();
+    const adm = canCk();
+    const addRow = document.getElementById('ck-addrow'), reset = document.getElementById('ck-reset');
+    if (addRow) addRow.hidden = !adm;
+    if (reset) reset.hidden = !adm;
+    const admBtn = document.getElementById('ck-admin');
+    if (admBtn) admBtn.textContent = state.admin ? 'Выйти из режима администратора' : 'Вход для администратора зала';
+    const st = document.getElementById('ck-adm-state');
+    if (st) st.textContent = adm ? 'Режим администратора: можно добавлять и править пункты' : 'Режим персонала: галочки и фото';
+    const tabs = document.getElementById('ck-tabs');
+    if (tabs) for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.list === state.ckTab));
+    const tabKey = (state.ckTab === 'close') ? 'close' : 'open';
+    if (!Array.isArray(state.check[tabKey])) state.check[tabKey] = [];
+    const items = state.check[tabKey];
+    const done = items.filter(function (i) { return i.done; }).length;
+    const prog = document.getElementById('ck-prog');
+    if (prog) prog.textContent = items.length ? (done + ' из ' + items.length + ' выполнено') : ('Пунктов пока нет' + (adm ? ' — добавь первый.' : '.'));
+    const wrap = document.getElementById('ck-list');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const missing = [];
+    items.forEach(function (it, n) {
+      const card = el('div', 'ck' + (it.done ? ' done' : ''));
+      const lab = el('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!it.done;
+      cb.onchange = function () {
+        it.done = cb.checked;
+        it.at = it.done ? Date.now() : 0;
+        it.by = it.done ? ((typeof uid !== 'undefined' ? uid : '') || '') : '';
+        it.byName = it.done ? ((typeof displayName !== 'undefined' ? displayName : '') || '') : '';
+        it.u = Date.now();
+        try { save(); } catch (e) {}
+        renderCheck2(); schedulePush();
+      };
+      lab.append(cb, el('span', null, it.text));
+      card.append(lab);
+      if (it.done && it.at) card.append(el('div', 'meta', 'Отмечено: ' + stamp(it.at) + (it.byName ? ' · ' + it.byName : '')));
+      const boxPh = [];
+      (it.photos || []).forEach(function (pid) {
+        const src = photoSrc(pid);
+        if (src) {
+          const im = document.createElement('img');
+          im.src = src; im.alt = 'Фото';
+          im.onclick = function () { showPhoto(src); };
+          boxPh.push(im);
+        } else { missing.push(pid); boxPh.push(el('div', 'phwait', 'фото…')); }
+      });
+      if (boxPh.length) { const box = el('div', 'photos'); boxPh.forEach(function (x) { box.append(x); }); card.append(box); }
+      const acts = el('div', 'acts');
+      if (it.done) {
+        const bP = el('button', null, '＋ Фото'); bP.type = 'button';
+        const file = document.createElement('input');
+        file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        bP.onclick = function () { file.click(); };
+        file.onchange = async function () { const f = file.files && file.files[0]; if (f) await attachPhoto(it, f); file.value = ''; };
+        acts.append(bP, file);
+      }
+      if (adm) {
+        const bE = el('button', null, 'Изменить'); bE.type = 'button';
+        bE.onclick = function () {
+          const v = prompt('Текст пункта', it.text);
+          if (v && v.trim()) { it.text = v.trim(); it.u = Date.now(); try { save(); } catch (e) {} renderCheck2(); schedulePush(); }
+        };
+        const bD = el('button', null, 'Удалить'); bD.type = 'button';
+        bD.onclick = function () {
+          if (!confirm('Удалить пункт «' + it.text + '»?')) return;
+          items.splice(n, 1);
+          state.del[tabKey][it.id] = Date.now();
+          try { save(); } catch (e) {}
+          renderCheck2(); schedulePush();
+        };
+        acts.append(bE, bD);
+      }
+      if (acts.children.length) card.append(acts);
+      wrap.append(card);
+    });
+    if (missing.length) pullPhotos(missing).then(function (got) { if (got) renderCheck2(); });
+  }
+
+  /* ---------- диагностика ---------- */
+  function showDiag(text) {
+    let box = document.getElementById('ck-diag');
+    if (!box) {
+      box = el('pre', 'diag'); box.id = 'ck-diag';
+      const host = document.getElementById('ck-list');
+      if (host && host.parentNode) host.parentNode.insertBefore(box, host.nextSibling);
+      else document.body.append(box);
+      box.style.cssText = 'font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-all;background:#0a1421;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;color:#9fb6cc;max-height:46vh;overflow:auto';
+    }
+    box.textContent = text;
+  }
+  async function cloudCheck() {
+    const out = [];
+    const log = function (s) { out.push(s); showDiag(out.join('\n')); };
+    try {
+      log('облако: ' + (SYNC.url ? 'настроено' : 'НЕ настроено'));
+      log('права на правку: ' + iAmOwner() + ' · админ: ' + !!state.admin);
+      log('id пользователя: ' + (typeof uid !== 'undefined' && uid ? uid : '(пусто)'));
+      const h = H();
+      log('ключи заголовков: ' + Object.keys(h || {}).join(', '));
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=id,ts'), { headers: h });
+      log('ЧТЕНИЕ ' + r1.status + ' → ' + (await r1.text()).slice(0, 180));
+      const probe = '__eywa_probe';
+      const r2 = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: probe, name: 'probe', ts: Date.now() }])
+      });
+      log('ЗАПИСЬ ' + r2.status + ' → ' + (await r2.text()).slice(0, 180));
+      const r3 = await fetch(api('results?id=eq.' + probe + '&select=id,ts'), { headers: h });
+      log('ПЕРЕЧИТКА ' + r3.status + ' → ' + (await r3.text()).slice(0, 180));
+      if (WARN.length) log('предупреждения: ' + WARN.join(' | '));
+    } catch (e) { log('ОШИБКА: ' + (e && e.message ? e.message : e)); }
+  }
+
+  /* ---------- обёртки над исходными функциями ---------- */
+  try {
+    const _roleTitle = roleTitle;
+    roleTitle = function (r) {
+      if (r === 'owner') return '👑 владелец';
+      if (r === 'admin') return 'администратор зала';
+      return _roleTitle(r);
+    };
+  } catch (e) { warn('roleTitle: ' + e.message); }
+
+  try {
+    const _applyName = applyName;
+    applyName = function () {
+      _applyName();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+    };
+  } catch (e) { warn('applyName: ' + e.message); }
+
+  try {
+    const _syncRights = syncRights;
+    syncRights = function () {
+      _syncRights();
+      const note = document.getElementById('owner-note');
+      if (note) note.hidden = !iAmOwner();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+      const rc = document.getElementById('me-role');
+      if (rc && iAmOwner()) rc.textContent = 'Ты — 👑 владелец EYWA' + (state.role ? ' · ' + _roleTitle(state.role) : '');
+      try { renderCheck2(); } catch (e) {}
+    };
+  } catch (e) { warn('syncRights: ' + e.message); }
+
+  try {
+    const _renderModules = renderModules;
+    renderModules = function () {
+      _renderModules();
+      if (iAmOwner()) { const c = document.getElementById('role-chip'); if (c) c.textContent = '👑 владелец'; }
+    };
+  } catch (e) { warn('renderModules: ' + e.message); }
+
+  try {
+    upsertClub = function () {
+      if (!state.club) state.club = [];
+      const id = myId();
+      const row = {
+        id: id, name: displayName, role: iAmOwner() ? 'owner' : (state.role || ''),
+        xp: computeXp(),
+        done: allModules().filter(modComplete).map(function (m) { return m.id; }),
+        ach: Object.keys(state.ach || {}).length,
+        perfect: allModules().filter(modPerfect).length,
+        ts: Date.now()
+      };
+      const i = state.club.findIndex(function (c) { return c.id === id; });
+      if (i === -1) state.club.push(row); else state.club[i] = row;
+      if (SYNC.url && typeof pushResult === 'function') pushResult(row);
+    };
+  } catch (e) { warn('upsertClub: ' + e.message); }
+
+  try {
+    pullResults = async function () {
+      if (!SYNC.url) return false;
+      try {
+        const res = await fetch(SYNC.url + '/rest/v1/results?select=*', { headers: H() });
+        if (!res.ok) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+        const all = await res.json();
+        const rows = (Array.isArray(all) ? all : []).filter(function (r) { return r && String(r.id || '').indexOf('__eywa_') !== 0; });
+        state.club = rows.map(function (r) {
+          return { id: r.id, name: r.name, role: r.role, xp: r.xp || 0, done: r.done || [], ach: r.ach || 0, perfect: r.perfect || 0, ts: r.ts || 0 };
+        });
+        try { save(); renderRating(); } catch (e) {}
+        return true;
+      } catch (e) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+    };
+  } catch (e) { warn('pullResults: ' + e.message); }
+
+  try {
+    const _go = go;
+    go = function (id) { _go(id); if (id === 'v-shift') { try { renderShiftMode(); } catch (e) {} pullShared(); } };
+  } catch (e) { warn('go: ' + e.message); }
+
+  /* ---------- кнопки ---------- */
+  const addBtn = document.getElementById('ck-add');
+  if (addBtn) addBtn.onclick = function () {
+    if (!canCk()) { try { toast('Нужен вход для администратора'); } catch (e) {} return; }
+    const inp = document.getElementById('ck-in');
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    normalizeAll();
+    const now = Date.now();
+    const it = normItem({ id: 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6), text: v, done: false, at: 0, photos: [], u: now, c: now,
+      by: (typeof uid !== 'undefined' ? uid : '') || '', byName: (typeof displayName !== 'undefined' ? displayName : '') || '' });
+    state.check[state.ckTab === 'close' ? 'close' : 'open'].push(it);
+    inp.value = '';
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Пункт добавлен'); } catch (e) {}
+  };
+
+  const resetBtn = document.getElementById('ck-reset');
+  if (resetBtn) resetBtn.onclick = function () {
+    if (!canCk()) return;
+    const items = state.check[state.ckTab === 'close' ? 'close' : 'open'] || [];
+    if (!items.length || !confirm('Снять все галочки? Фото останутся.')) return;
+    const now = Date.now();
+    items.forEach(function (i) { i.done = false; i.at = 0; i.u = now; });
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Галочки сняты'); } catch (e) {}
+  };
+
+  const admBtn2 = document.getElementById('ck-admin');
+  if (admBtn2) admBtn2.onclick = function () {
+    if (state.admin) { state.admin = false; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора выключен'); } catch (e) {} return; }
+    const p = prompt('PIN администратора зала'); if (p === null) return;
+    const pin = (typeof CK_PIN !== 'undefined') ? CK_PIN : '2468';
+    if (String(p).trim() === String(pin)) { state.admin = true; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора зала включён'); } catch (e) {} }
+    else { try { toast('Неверный PIN'); } catch (e) {} }
+  };
+
+  const tabs2 = document.getElementById('ck-tabs');
+  if (tabs2) for (const b of tabs2.children) b.onclick = function () {
+    state.ckTab = b.dataset.list === 'close' ? 'close' : 'open';
+    for (const x of tabs2.children) x.setAttribute('aria-pressed', String(x === b));
+    try { save(); } catch (e) {}
+    renderCheck2();
+  };
+
+  /* ---------- оформление и доп. элементы ---------- */
+  function addCss() {
+    if (document.getElementById('ck-extra-css')) return;
+    const st = document.createElement('style');
+    st.id = 'ck-extra-css';
+    st.textContent = '.ck .phwait{width:72px;height:72px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;font-size:11px;color:var(--muted)}#owner-note{border-color:#4a3a1d;background:#1a1408}';
+    document.head.append(st);
+  }
+  function addSyncLine() {
+    if (document.getElementById('ck-sync')) return;
+    const prog = document.getElementById('ck-prog'); if (!prog) return;
+    const p = el('p', 'muted', ''); p.id = 'ck-sync';
+    prog.parentNode.insertBefore(p, prog.nextSibling);
+  }
+  function addDiagButton() {
+    if (document.getElementById('ck-diag-btn')) return;
+    const host = document.getElementById('ck-list'); if (!host || !host.parentNode) return;
+    const b = el('button', 'ghost', 'Проверить связь с облаком');
+    b.id = 'ck-diag-btn'; b.type = 'button';
+    b.onclick = cloudCheck;
+    host.parentNode.insertBefore(b, host);
+  }
+  function addOwnerCard() {
+    if (document.getElementById('owner-note')) return;
+    const me = document.getElementById('v-me'); if (!me) return;
+    const card = el('div', 'card'); card.id = 'owner-note';
+    card.append(el('h3', null, '👑 Профиль владельца'));
+    card.append(el('p', 'muted', 'Это профиль владельца EYWA. Так его видят все: в шапке — метка «владелец», в рейтинге клуба рядом с именем — «👑 владелец».'));
+    card.append(el('p', 'muted', 'Владелец может добавлять и править позиции старт-листа, стоп-листа и чек-листов, а также видеть фото, которые сотрудники прикрепили к выполненным пунктам.'));
+    const first = me.querySelector('.card');
+    if (first && first.parentNode) first.parentNode.insertBefore(card, first.nextSibling); else me.append(card);
+    card.hidden = !iAmOwner();
+  }
+  function ownerHint() {
+    const inp = document.getElementById('owner'); if (!inp || !inp.closest) return;
+    const card = inp.closest('.card'); if (!card) return;
+    const p = card.querySelector('p.muted');
+    if (p) p.textContent = 'Права на добавление и правку — у этого ID и у администратора зала (PIN 2468). Остальные карточки смотрят. Сотрудник отмечает пункты чек-листа и прикрепляет к ним фото — владелец и администратор эти фото видят.';
+  }
+
+  /* ---------- запуск ---------- */
+  function boot() {
+    try {
+      addCss(); addSyncLine(); addDiagButton(); addOwnerCard(); ownerHint();
+      normalizeAll();
+      renderCheck = renderCheck2;
+      if (typeof syncRights === 'function') syncRights();
+      try { renderShiftMode(); } catch (e) {}
+      say('проверяю облако…');
+      pullShared();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) pullShared(); });
+      setInterval(function () { if (!document.hidden) pullShared(); }, 20000);
+      if (WARN.length) showDiag('предупреждения: ' + WARN.join(' | '));
+    } catch (e) {
+      say('ошибка правки: ' + (e && e.message ? e.message : e), true);
+      showDiag('ОШИБКА ЗАПУСКА: ' + (e && e.stack ? e.stack : e));
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
+})();
+</script>
+<script>
+/* ==== EYWA · правка v3: общие чек-листы, фото к пунктам, владелец, диагностика облака ==== */
+(function () {
+  const SHARED_ID = '__eywa_shared';
+  const PHOTO_PREFIX = '__eywa_ph_';
+  const WARN = [];
+  let pushTimer = null, pulling = false;
+
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  function warn(s){ WARN.push(s); }
+  function iAmOwner(){ try { return !!canEdit; } catch (e) { return false; } }
+  function canCk(){ try { return !!canEdit || !!state.admin; } catch (e) { return false; } }
+  function api(q){ return (SYNC.url || '') + '/rest/v1/' + q; }
+  function H(extra){
+    try { if (typeof syncHeaders === 'function') return syncHeaders(extra); } catch (e) {}
+    const h = { apikey: SYNC.key || '', Authorization: 'Bearer ' + (SYNC.key || '') };
+    return extra ? Object.assign(h, extra) : h;
+  }
+  function clock(ts){ try { return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function stamp(ts){ try { return new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function say(t, bad){
+    const n = document.getElementById('ck-sync');
+    if (n) { n.textContent = t || ''; n.style.color = bad ? 'var(--bad)' : ''; }
+  }
+
+  /* ---------- нормализация ---------- */
+  function normCK() {
+    try { if (typeof normCheck === 'function') normCheck(); } catch (e) {}
+    if (!state.del || typeof state.del !== 'object') state.del = { open: {}, close: {} };
+    if (!state.del.open) state.del.open = {};
+    if (!state.del.close) state.del.close = {};
+    if (!state.photos || typeof state.photos !== 'object') state.photos = {};
+    if (!state.sharedTs) state.sharedTs = 0;
+    if (!state.check || typeof state.check !== 'object') state.check = { open: [], close: [] };
+    if (!Array.isArray(state.check.open)) state.check.open = [];
+    if (!Array.isArray(state.check.close)) state.check.close = [];
+  }
+  function itemTime(it){ return +it.u || +it.at || 0; }
+  function itemBorn(it){ return +it.c || (/^\d+$/.test(String(it.id)) ? +it.id : itemTime(it)); }
+  function photoSrc(pid){
+    if (!pid) return '';
+    if (state.photos[pid]) return state.photos[pid];
+    return String(pid).indexOf('data:') === 0 ? pid : '';
+  }
+  function normItem(it) {
+    if (!it) return null;
+    it.id = String(it.id || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)));
+    it.text = String(it.text == null ? '' : it.text);
+    it.done = !!it.done;
+    it.at = +it.at || 0;
+    it.u = +it.u || it.at || Date.now();
+    it.c = itemBorn(it);
+    it.by = it.by || '';
+    it.byName = it.byName || '';
+    if (!Array.isArray(it.photos)) it.photos = [];
+    it.photos = it.photos.map(function (p) {
+      if (typeof p === 'string' && p.indexOf('data:') === 0) {
+        const nid = 'p' + it.c.toString(36) + Math.random().toString(36).slice(2, 6);
+        state.photos[nid] = p;
+        return nid;
+      }
+      return String(p);
+    }).filter(Boolean);
+    return it;
+  }
+  function normalizeAll() {
+    normCK();
+    state.check.open = state.check.open.map(normItem).filter(Boolean);
+    state.check.close = state.check.close.map(normItem).filter(Boolean);
+  }
+  function canon(it) {
+    return { id: it.id, text: it.text, done: !!it.done, at: +it.at || 0, u: itemTime(it), c: itemBorn(it), by: it.by || '', byName: it.byName || '', photos: (it.photos || []).slice() };
+  }
+  function canonList(arr){ return (arr || []).map(canon).sort(function (a, b) { return (a.c - b.c) || String(a.id).localeCompare(String(b.id)); }); }
+  function canonDel(d){ const o = {}; Object.keys(d || {}).sort().forEach(function (k) { o[k] = +d[k] || 0; }); return o; }
+
+  /* ---------- слияние ---------- */
+  function mergeDocs(a, b) {
+    const out = { open: [], close: [] }, del = { open: {}, close: {} };
+    ['open', 'close'].forEach(function (k) {
+      const d = Object.assign({}, (a.del || {})[k] || {});
+      const bd = (b.del || {})[k] || {};
+      Object.keys(bd).forEach(function (id) { d[id] = Math.max(+d[id] || 0, +bd[id] || 0); });
+      const map = {};
+      [((a.check || {})[k] || []), ((b.check || {})[k] || [])].forEach(function (arr) {
+        arr.forEach(function (it) {
+          if (!it || !it.id) return;
+          const prev = map[it.id];
+          if (!prev || itemTime(it) > itemTime(prev)) map[it.id] = it;
+        });
+      });
+      out[k] = Object.keys(map).map(function (id) { return map[id]; })
+        .filter(function (it) { return !(d[it.id] && +d[it.id] >= itemTime(it)); })
+        .sort(function (x, y) { return (itemBorn(x) - itemBorn(y)) || String(x.id).localeCompare(String(y.id)); });
+      del[k] = d;
+    });
+    return { check: out, del: del };
+  }
+
+  /* ---------- облако ---------- */
+  function hasLocal(){ normCK(); return (state.check.open.length + state.check.close.length) > 0; }
+
+  async function pushShared() {
+    if (!SYNC.url) { say('облако не настроено', true); return false; }
+    normCK();
+    const ts = Date.now();
+    const doc = { v: 1, ts: ts, owner: state.owner || '',
+      check: { open: state.check.open.map(canon), close: state.check.close.map(canon) },
+      del: { open: canonDel(state.del.open), close: canonDel(state.del.close) } };
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: SHARED_ID, name: JSON.stringify(doc), ts: ts }])
+      });
+      if (!res.ok) {
+        let t = ''; try { t = await res.text(); } catch (e) {}
+        say('облако не приняло (' + res.status + ') ' + String(t).slice(0, 90), true);
+        return false;
+      }
+      state.sharedTs = ts;
+      say('сохранено ' + clock(ts));
+      try { save(); } catch (e) {}
+      return true;
+    } catch (e) { say('облако недоступно: ' + (e && e.message ? e.message : 'нет сети'), true); return false; }
+  }
+  function schedulePush(){ clearTimeout(pushTimer); pushTimer = setTimeout(pushShared, 500); }
+
+  async function pullShared() {
+    if (!SYNC.url || pulling) return;
+    pulling = true;
+    try {
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=ts'), { headers: H() });
+      if (!r1.ok) { say('облако не отвечает (' + r1.status + ')', true); return; }
+      const rows1 = await r1.json();
+      if (!rows1 || !rows1.length) { if (hasLocal()) await pushShared(); else say('в облаке пока пусто'); return; }
+      const ts = +rows1[0].ts || 0;
+      if (ts <= (state.sharedTs || 0)) { say('синхронизировано ' + clock(state.sharedTs)); return; }
+      const r2 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=name,ts'), { headers: H() });
+      if (!r2.ok) return;
+      const rows2 = await r2.json();
+      if (!rows2 || !rows2.length) return;
+      let doc = null;
+      try { doc = JSON.parse(rows2[0].name || '{}'); } catch (e) { return; }
+      state.sharedTs = Math.max(ts, state.sharedTs || 0);
+      applyDoc(doc);
+      say('обновлено ' + clock(ts));
+      try { save(); } catch (e) {}
+    } catch (e) { say('облако недоступно', true); }
+    finally { pulling = false; }
+  }
+
+  function applyDoc(doc) {
+    normCK();
+    const remote = { check: { open: (doc.check || {}).open || [], close: (doc.check || {}).close || [] },
+      del: doc.del || { open: {}, close: {} } };
+    const sig = function (c) { return JSON.stringify([canonList(c.open), canonList(c.close), canonDel(c.del.open), canonDel(c.del.close)]); };
+    const before = sig(state.check ? { open: state.check.open, close: state.check.close, del: state.del } : { open: [], close: [], del: state.del });
+    const merged = mergeDocs({ check: state.check, del: state.del }, remote);
+    state.check = { open: merged.check.open.map(normItem), close: merged.check.close.map(normItem) };
+    state.del = merged.del;
+    const after = sig({ open: state.check.open, close: state.check.close, del: state.del });
+    if (!state.owner && doc.owner) { state.owner = String(doc.owner); try { if (typeof syncRights === 'function') syncRights(); } catch (e) {} }
+    if (after !== before) { try { renderCheck2(); } catch (e) {} }
+    if (after !== sig(remote)) schedulePush();
+  }
+
+  /* ---------- фото ---------- */
+  function shrinkCheck(file) {
+    return new Promise(function (res, rej) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k));
+          c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.62));
+        } catch (e) { rej(e); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('image')); };
+      img.src = url;
+    });
+  }
+  async function pushPhoto(pid, data) {
+    if (!SYNC.url) return;
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: PHOTO_PREFIX + pid, name: data, ts: Date.now() }])
+      });
+      if (!res.ok) say('фото не ушло в облако (' + res.status + ')', true);
+    } catch (e) { say('облако недоступно', true); }
+  }
+  async function pullPhotos(ids) {
+    if (!SYNC.url) return 0;
+    const need = (ids || []).filter(function (p) { return p && !photoSrc(p); });
+    if (!need.length) return 0;
+    try {
+      const r = await fetch(api('results?id=in.(' + need.map(function (p) { return PHOTO_PREFIX + p; }).join(',') + ')&select=id,name'), { headers: H() });
+      if (!r.ok) return 0;
+      const rows = await r.json();
+      let got = 0;
+      (rows || []).forEach(function (row) {
+        const pid = String(row.id || '').slice(PHOTO_PREFIX.length);
+        if (pid && row.name) { state.photos[pid] = row.name; got++; }
+      });
+      if (got) { try { save(); } catch (e) {} }
+      return got;
+    } catch (e) { return 0; }
+  }
+  function showPhoto(src){
+    try { if (typeof openLb === 'function') { openLb(src); return; } } catch (e) {}
+    const lb = el('div', 'lb');
+    const im = document.createElement('img'); im.src = src;
+    lb.onclick = function () { lb.remove(); };
+    lb.append(im); document.body.append(lb);
+  }
+  async function attachPhoto(it, file) {
+    try {
+      const src = await shrinkCheck(file);
+      const pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      state.photos[pid] = src;
+      it.photos = (it.photos || []).concat([pid]);
+      it.at = it.at || Date.now();
+      it.by = (typeof uid !== 'undefined' ? uid : '') || '';
+      it.byName = (typeof displayName !== 'undefined' ? displayName : '') || '';
+      it.u = Date.now();
+      try { save(); } catch (e) {}
+      renderCheck2();
+      await pushPhoto(pid, src);
+      await pushShared();
+      try { toast('Фото прикреплено'); } catch (e) {}
+    } catch (e) { try { toast('Не удалось прикрепить фото'); } catch (e2) {} }
+  }
+
+  /* ---------- рисование ---------- */
+  function renderCheck2() {
+    normCK();
+    const adm = canCk();
+    const addRow = document.getElementById('ck-addrow'), reset = document.getElementById('ck-reset');
+    if (addRow) addRow.hidden = !adm;
+    if (reset) reset.hidden = !adm;
+    const admBtn = document.getElementById('ck-admin');
+    if (admBtn) admBtn.textContent = state.admin ? 'Выйти из режима администратора' : 'Вход для администратора зала';
+    const st = document.getElementById('ck-adm-state');
+    if (st) st.textContent = adm ? 'Режим администратора: можно добавлять и править пункты' : 'Режим персонала: галочки и фото';
+    const tabs = document.getElementById('ck-tabs');
+    if (tabs) for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.list === state.ckTab));
+    const tabKey = (state.ckTab === 'close') ? 'close' : 'open';
+    if (!Array.isArray(state.check[tabKey])) state.check[tabKey] = [];
+    const items = state.check[tabKey];
+    const done = items.filter(function (i) { return i.done; }).length;
+    const prog = document.getElementById('ck-prog');
+    if (prog) prog.textContent = items.length ? (done + ' из ' + items.length + ' выполнено') : ('Пунктов пока нет' + (adm ? ' — добавь первый.' : '.'));
+    const wrap = document.getElementById('ck-list');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const missing = [];
+    items.forEach(function (it, n) {
+      const card = el('div', 'ck' + (it.done ? ' done' : ''));
+      const lab = el('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!it.done;
+      cb.onchange = function () {
+        it.done = cb.checked;
+        it.at = it.done ? Date.now() : 0;
+        it.by = it.done ? ((typeof uid !== 'undefined' ? uid : '') || '') : '';
+        it.byName = it.done ? ((typeof displayName !== 'undefined' ? displayName : '') || '') : '';
+        it.u = Date.now();
+        try { save(); } catch (e) {}
+        renderCheck2(); schedulePush();
+      };
+      lab.append(cb, el('span', null, it.text));
+      card.append(lab);
+      if (it.done && it.at) card.append(el('div', 'meta', 'Отмечено: ' + stamp(it.at) + (it.byName ? ' · ' + it.byName : '')));
+      const boxPh = [];
+      (it.photos || []).forEach(function (pid) {
+        const src = photoSrc(pid);
+        if (src) {
+          const im = document.createElement('img');
+          im.src = src; im.alt = 'Фото';
+          im.onclick = function () { showPhoto(src); };
+          boxPh.push(im);
+        } else { missing.push(pid); boxPh.push(el('div', 'phwait', 'фото…')); }
+      });
+      if (boxPh.length) { const box = el('div', 'photos'); boxPh.forEach(function (x) { box.append(x); }); card.append(box); }
+      const acts = el('div', 'acts');
+      if (it.done) {
+        const bP = el('button', null, '＋ Фото'); bP.type = 'button';
+        const file = document.createElement('input');
+        file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        bP.onclick = function () { file.click(); };
+        file.onchange = async function () { const f = file.files && file.files[0]; if (f) await attachPhoto(it, f); file.value = ''; };
+        acts.append(bP, file);
+      }
+      if (adm) {
+        const bE = el('button', null, 'Изменить'); bE.type = 'button';
+        bE.onclick = function () {
+          const v = prompt('Текст пункта', it.text);
+          if (v && v.trim()) { it.text = v.trim(); it.u = Date.now(); try { save(); } catch (e) {} renderCheck2(); schedulePush(); }
+        };
+        const bD = el('button', null, 'Удалить'); bD.type = 'button';
+        bD.onclick = function () {
+          if (!confirm('Удалить пункт «' + it.text + '»?')) return;
+          items.splice(n, 1);
+          state.del[tabKey][it.id] = Date.now();
+          try { save(); } catch (e) {}
+          renderCheck2(); schedulePush();
+        };
+        acts.append(bE, bD);
+      }
+      if (acts.children.length) card.append(acts);
+      wrap.append(card);
+    });
+    if (missing.length) pullPhotos(missing).then(function (got) { if (got) renderCheck2(); });
+  }
+
+  /* ---------- диагностика ---------- */
+  function showDiag(text) {
+    let box = document.getElementById('ck-diag');
+    if (!box) {
+      box = el('pre', 'diag'); box.id = 'ck-diag';
+      const host = document.getElementById('ck-list');
+      if (host && host.parentNode) host.parentNode.insertBefore(box, host.nextSibling);
+      else document.body.append(box);
+      box.style.cssText = 'font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-all;background:#0a1421;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;color:#9fb6cc;max-height:46vh;overflow:auto';
+    }
+    box.textContent = text;
+  }
+  async function cloudCheck() {
+    const out = [];
+    const log = function (s) { out.push(s); showDiag(out.join('\n')); };
+    try {
+      log('облако: ' + (SYNC.url ? 'настроено' : 'НЕ настроено'));
+      log('права на правку: ' + iAmOwner() + ' · админ: ' + !!state.admin);
+      log('id пользователя: ' + (typeof uid !== 'undefined' && uid ? uid : '(пусто)'));
+      const h = H();
+      log('ключи заголовков: ' + Object.keys(h || {}).join(', '));
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=id,ts'), { headers: h });
+      log('ЧТЕНИЕ ' + r1.status + ' → ' + (await r1.text()).slice(0, 180));
+      const probe = '__eywa_probe';
+      const r2 = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: probe, name: 'probe', ts: Date.now() }])
+      });
+      log('ЗАПИСЬ ' + r2.status + ' → ' + (await r2.text()).slice(0, 180));
+      const r3 = await fetch(api('results?id=eq.' + probe + '&select=id,ts'), { headers: h });
+      log('ПЕРЕЧИТКА ' + r3.status + ' → ' + (await r3.text()).slice(0, 180));
+      if (WARN.length) log('предупреждения: ' + WARN.join(' | '));
+    } catch (e) { log('ОШИБКА: ' + (e && e.message ? e.message : e)); }
+  }
+
+  /* ---------- обёртки над исходными функциями ---------- */
+  try {
+    const _roleTitle = roleTitle;
+    roleTitle = function (r) {
+      if (r === 'owner') return '👑 владелец';
+      if (r === 'admin') return 'администратор зала';
+      return _roleTitle(r);
+    };
+  } catch (e) { warn('roleTitle: ' + e.message); }
+
+  try {
+    const _applyName = applyName;
+    applyName = function () {
+      _applyName();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+    };
+  } catch (e) { warn('applyName: ' + e.message); }
+
+  try {
+    const _syncRights = syncRights;
+    syncRights = function () {
+      _syncRights();
+      const note = document.getElementById('owner-note');
+      if (note) note.hidden = !iAmOwner();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+      const rc = document.getElementById('me-role');
+      if (rc && iAmOwner()) rc.textContent = 'Ты — 👑 владелец EYWA' + (state.role ? ' · ' + _roleTitle(state.role) : '');
+      try { renderCheck2(); } catch (e) {}
+    };
+  } catch (e) { warn('syncRights: ' + e.message); }
+
+  try {
+    const _renderModules = renderModules;
+    renderModules = function () {
+      _renderModules();
+      if (iAmOwner()) { const c = document.getElementById('role-chip'); if (c) c.textContent = '👑 владелец'; }
+    };
+  } catch (e) { warn('renderModules: ' + e.message); }
+
+  try {
+    upsertClub = function () {
+      if (!state.club) state.club = [];
+      const id = myId();
+      const row = {
+        id: id, name: displayName, role: iAmOwner() ? 'owner' : (state.role || ''),
+        xp: computeXp(),
+        done: allModules().filter(modComplete).map(function (m) { return m.id; }),
+        ach: Object.keys(state.ach || {}).length,
+        perfect: allModules().filter(modPerfect).length,
+        ts: Date.now()
+      };
+      const i = state.club.findIndex(function (c) { return c.id === id; });
+      if (i === -1) state.club.push(row); else state.club[i] = row;
+      if (SYNC.url && typeof pushResult === 'function') pushResult(row);
+    };
+  } catch (e) { warn('upsertClub: ' + e.message); }
+
+  try {
+    pullResults = async function () {
+      if (!SYNC.url) return false;
+      try {
+        const res = await fetch(SYNC.url + '/rest/v1/results?select=*', { headers: H() });
+        if (!res.ok) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+        const all = await res.json();
+        const rows = (Array.isArray(all) ? all : []).filter(function (r) { return r && String(r.id || '').indexOf('__eywa_') !== 0; });
+        state.club = rows.map(function (r) {
+          return { id: r.id, name: r.name, role: r.role, xp: r.xp || 0, done: r.done || [], ach: r.ach || 0, perfect: r.perfect || 0, ts: r.ts || 0 };
+        });
+        try { save(); renderRating(); } catch (e) {}
+        return true;
+      } catch (e) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+    };
+  } catch (e) { warn('pullResults: ' + e.message); }
+
+  try {
+    const _go = go;
+    go = function (id) { _go(id); if (id === 'v-shift') { try { renderShiftMode(); } catch (e) {} pullShared(); } };
+  } catch (e) { warn('go: ' + e.message); }
+
+  /* ---------- кнопки ---------- */
+  const addBtn = document.getElementById('ck-add');
+  if (addBtn) addBtn.onclick = function () {
+    if (!canCk()) { try { toast('Нужен вход для администратора'); } catch (e) {} return; }
+    const inp = document.getElementById('ck-in');
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    normalizeAll();
+    const now = Date.now();
+    const it = normItem({ id: 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6), text: v, done: false, at: 0, photos: [], u: now, c: now,
+      by: (typeof uid !== 'undefined' ? uid : '') || '', byName: (typeof displayName !== 'undefined' ? displayName : '') || '' });
+    state.check[state.ckTab === 'close' ? 'close' : 'open'].push(it);
+    inp.value = '';
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Пункт добавлен'); } catch (e) {}
+  };
+
+  const resetBtn = document.getElementById('ck-reset');
+  if (resetBtn) resetBtn.onclick = function () {
+    if (!canCk()) return;
+    const items = state.check[state.ckTab === 'close' ? 'close' : 'open'] || [];
+    if (!items.length || !confirm('Снять все галочки? Фото останутся.')) return;
+    const now = Date.now();
+    items.forEach(function (i) { i.done = false; i.at = 0; i.u = now; });
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Галочки сняты'); } catch (e) {}
+  };
+
+  const admBtn2 = document.getElementById('ck-admin');
+  if (admBtn2) admBtn2.onclick = function () {
+    if (state.admin) { state.admin = false; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора выключен'); } catch (e) {} return; }
+    const p = prompt('PIN администратора зала'); if (p === null) return;
+    const pin = (typeof CK_PIN !== 'undefined') ? CK_PIN : '2468';
+    if (String(p).trim() === String(pin)) { state.admin = true; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора зала включён'); } catch (e) {} }
+    else { try { toast('Неверный PIN'); } catch (e) {} }
+  };
+
+  const tabs2 = document.getElementById('ck-tabs');
+  if (tabs2) for (const b of tabs2.children) b.onclick = function () {
+    state.ckTab = b.dataset.list === 'close' ? 'close' : 'open';
+    for (const x of tabs2.children) x.setAttribute('aria-pressed', String(x === b));
+    try { save(); } catch (e) {}
+    renderCheck2();
+  };
+
+  /* ---------- оформление и доп. элементы ---------- */
+  function addCss() {
+    if (document.getElementById('ck-extra-css')) return;
+    const st = document.createElement('style');
+    st.id = 'ck-extra-css';
+    st.textContent = '.ck .phwait{width:72px;height:72px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;font-size:11px;color:var(--muted)}#owner-note{border-color:#4a3a1d;background:#1a1408}';
+    document.head.append(st);
+  }
+  function addSyncLine() {
+    if (document.getElementById('ck-sync')) return;
+    const prog = document.getElementById('ck-prog'); if (!prog) return;
+    const p = el('p', 'muted', ''); p.id = 'ck-sync';
+    prog.parentNode.insertBefore(p, prog.nextSibling);
+  }
+  function addDiagButton() {
+    if (document.getElementById('ck-diag-btn')) return;
+    const host = document.getElementById('ck-list'); if (!host || !host.parentNode) return;
+    const b = el('button', 'ghost', 'Проверить связь с облаком');
+    b.id = 'ck-diag-btn'; b.type = 'button';
+    b.onclick = cloudCheck;
+    host.parentNode.insertBefore(b, host);
+  }
+  function addOwnerCard() {
+    if (document.getElementById('owner-note')) return;
+    const me = document.getElementById('v-me'); if (!me) return;
+    const card = el('div', 'card'); card.id = 'owner-note';
+    card.append(el('h3', null, '👑 Профиль владельца'));
+    card.append(el('p', 'muted', 'Это профиль владельца EYWA. Так его видят все: в шапке — метка «владелец», в рейтинге клуба рядом с именем — «👑 владелец».'));
+    card.append(el('p', 'muted', 'Владелец может добавлять и править позиции старт-листа, стоп-листа и чек-листов, а также видеть фото, которые сотрудники прикрепили к выполненным пунктам.'));
+    const first = me.querySelector('.card');
+    if (first && first.parentNode) first.parentNode.insertBefore(card, first.nextSibling); else me.append(card);
+    card.hidden = !iAmOwner();
+  }
+  function ownerHint() {
+    const inp = document.getElementById('owner'); if (!inp || !inp.closest) return;
+    const card = inp.closest('.card'); if (!card) return;
+    const p = card.querySelector('p.muted');
+    if (p) p.textContent = 'Права на добавление и правку — у этого ID и у администратора зала (PIN 2468). Остальные карточки смотрят. Сотрудник отмечает пункты чек-листа и прикрепляет к ним фото — владелец и администратор эти фото видят.';
+  }
+
+  /* ---------- запуск ---------- */
+  function boot() {
+    try {
+      addCss(); addSyncLine(); addDiagButton(); addOwnerCard(); ownerHint();
+      normalizeAll();
+      renderCheck = renderCheck2;
+      if (typeof syncRights === 'function') syncRights();
+      try { renderShiftMode(); } catch (e) {}
+      say('проверяю облако…');
+      pullShared();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) pullShared(); });
+      setInterval(function () { if (!document.hidden) pullShared(); }, 20000);
+      if (WARN.length) showDiag('предупреждения: ' + WARN.join(' | '));
+    } catch (e) {
+      say('ошибка правки: ' + (e && e.message ? e.message : e), true);
+      showDiag('ОШИБКА ЗАПУСКА: ' + (e && e.stack ? e.stack : e));
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
+})();
+</script>
+<script>
+/* ==== EYWA · правка v3: общие чек-листы, фото к пунктам, владелец, диагностика облака ==== */
+(function () {
+  const SHARED_ID = '__eywa_shared';
+  const PHOTO_PREFIX = '__eywa_ph_';
+  const WARN = [];
+  let pushTimer = null, pulling = false;
+
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  function warn(s){ WARN.push(s); }
+  function iAmOwner(){ try { return !!canEdit; } catch (e) { return false; } }
+  function canCk(){ try { return !!canEdit || !!state.admin; } catch (e) { return false; } }
+  function api(q){ return (SYNC.url || '') + '/rest/v1/' + q; }
+  function H(extra){
+    try { if (typeof syncHeaders === 'function') return syncHeaders(extra); } catch (e) {}
+    const h = { apikey: SYNC.key || '', Authorization: 'Bearer ' + (SYNC.key || '') };
+    return extra ? Object.assign(h, extra) : h;
+  }
+  function clock(ts){ try { return new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function stamp(ts){ try { return new Date(ts).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function say(t, bad){
+    const n = document.getElementById('ck-sync');
+    if (n) { n.textContent = t || ''; n.style.color = bad ? 'var(--bad)' : ''; }
+  }
+
+  /* ---------- нормализация ---------- */
+  function normCK() {
+    try { if (typeof normCheck === 'function') normCheck(); } catch (e) {}
+    if (!state.del || typeof state.del !== 'object') state.del = { open: {}, close: {} };
+    if (!state.del.open) state.del.open = {};
+    if (!state.del.close) state.del.close = {};
+    if (!state.photos || typeof state.photos !== 'object') state.photos = {};
+    if (!state.sharedTs) state.sharedTs = 0;
+    if (!state.check || typeof state.check !== 'object') state.check = { open: [], close: [] };
+    if (!Array.isArray(state.check.open)) state.check.open = [];
+    if (!Array.isArray(state.check.close)) state.check.close = [];
+  }
+  function itemTime(it){ return +it.u || +it.at || 0; }
+  function itemBorn(it){ return +it.c || (/^\d+$/.test(String(it.id)) ? +it.id : itemTime(it)); }
+  function photoSrc(pid){
+    if (!pid) return '';
+    if (state.photos[pid]) return state.photos[pid];
+    return String(pid).indexOf('data:') === 0 ? pid : '';
+  }
+  function normItem(it) {
+    if (!it) return null;
+    it.id = String(it.id || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)));
+    it.text = String(it.text == null ? '' : it.text);
+    it.done = !!it.done;
+    it.at = +it.at || 0;
+    it.u = +it.u || it.at || Date.now();
+    it.c = itemBorn(it);
+    it.by = it.by || '';
+    it.byName = it.byName || '';
+    if (!Array.isArray(it.photos)) it.photos = [];
+    it.photos = it.photos.map(function (p) {
+      if (typeof p === 'string' && p.indexOf('data:') === 0) {
+        const nid = 'p' + it.c.toString(36) + Math.random().toString(36).slice(2, 6);
+        state.photos[nid] = p;
+        return nid;
+      }
+      return String(p);
+    }).filter(Boolean);
+    return it;
+  }
+  function normalizeAll() {
+    normCK();
+    state.check.open = state.check.open.map(normItem).filter(Boolean);
+    state.check.close = state.check.close.map(normItem).filter(Boolean);
+  }
+  function canon(it) {
+    return { id: it.id, text: it.text, done: !!it.done, at: +it.at || 0, u: itemTime(it), c: itemBorn(it), by: it.by || '', byName: it.byName || '', photos: (it.photos || []).slice() };
+  }
+  function canonList(arr){ return (arr || []).map(canon).sort(function (a, b) { return (a.c - b.c) || String(a.id).localeCompare(String(b.id)); }); }
+  function canonDel(d){ const o = {}; Object.keys(d || {}).sort().forEach(function (k) { o[k] = +d[k] || 0; }); return o; }
+
+  /* ---------- слияние ---------- */
+  function mergeDocs(a, b) {
+    const out = { open: [], close: [] }, del = { open: {}, close: {} };
+    ['open', 'close'].forEach(function (k) {
+      const d = Object.assign({}, (a.del || {})[k] || {});
+      const bd = (b.del || {})[k] || {};
+      Object.keys(bd).forEach(function (id) { d[id] = Math.max(+d[id] || 0, +bd[id] || 0); });
+      const map = {};
+      [((a.check || {})[k] || []), ((b.check || {})[k] || [])].forEach(function (arr) {
+        arr.forEach(function (it) {
+          if (!it || !it.id) return;
+          const prev = map[it.id];
+          if (!prev || itemTime(it) > itemTime(prev)) map[it.id] = it;
+        });
+      });
+      out[k] = Object.keys(map).map(function (id) { return map[id]; })
+        .filter(function (it) { return !(d[it.id] && +d[it.id] >= itemTime(it)); })
+        .sort(function (x, y) { return (itemBorn(x) - itemBorn(y)) || String(x.id).localeCompare(String(y.id)); });
+      del[k] = d;
+    });
+    return { check: out, del: del };
+  }
+
+  /* ---------- облако ---------- */
+  function hasLocal(){ normCK(); return (state.check.open.length + state.check.close.length) > 0; }
+
+  async function pushShared() {
+    if (!SYNC.url) { say('облако не настроено', true); return false; }
+    normCK();
+    const ts = Date.now();
+    const doc = { v: 1, ts: ts, owner: state.owner || '',
+      check: { open: state.check.open.map(canon), close: state.check.close.map(canon) },
+      del: { open: canonDel(state.del.open), close: canonDel(state.del.close) } };
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: SHARED_ID, name: JSON.stringify(doc), ts: ts }])
+      });
+      if (!res.ok) {
+        let t = ''; try { t = await res.text(); } catch (e) {}
+        say('облако не приняло (' + res.status + ') ' + String(t).slice(0, 90), true);
+        return false;
+      }
+      state.sharedTs = ts;
+      say('сохранено ' + clock(ts));
+      try { save(); } catch (e) {}
+      return true;
+    } catch (e) { say('облако недоступно: ' + (e && e.message ? e.message : 'нет сети'), true); return false; }
+  }
+  function schedulePush(){ clearTimeout(pushTimer); pushTimer = setTimeout(pushShared, 500); }
+
+  async function pullShared() {
+    if (!SYNC.url || pulling) return;
+    pulling = true;
+    try {
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=ts'), { headers: H() });
+      if (!r1.ok) { say('облако не отвечает (' + r1.status + ')', true); return; }
+      const rows1 = await r1.json();
+      if (!rows1 || !rows1.length) { if (hasLocal()) await pushShared(); else say('в облаке пока пусто'); return; }
+      const ts = +rows1[0].ts || 0;
+      if (ts <= (state.sharedTs || 0)) { say('синхронизировано ' + clock(state.sharedTs)); return; }
+      const r2 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=name,ts'), { headers: H() });
+      if (!r2.ok) return;
+      const rows2 = await r2.json();
+      if (!rows2 || !rows2.length) return;
+      let doc = null;
+      try { doc = JSON.parse(rows2[0].name || '{}'); } catch (e) { return; }
+      state.sharedTs = Math.max(ts, state.sharedTs || 0);
+      applyDoc(doc);
+      say('обновлено ' + clock(ts));
+      try { save(); } catch (e) {}
+    } catch (e) { say('облако недоступно', true); }
+    finally { pulling = false; }
+  }
+
+  function applyDoc(doc) {
+    normCK();
+    const remote = { check: { open: (doc.check || {}).open || [], close: (doc.check || {}).close || [] },
+      del: doc.del || { open: {}, close: {} } };
+    const sig = function (c) { return JSON.stringify([canonList(c.open), canonList(c.close), canonDel(c.del.open), canonDel(c.del.close)]); };
+    const before = sig(state.check ? { open: state.check.open, close: state.check.close, del: state.del } : { open: [], close: [], del: state.del });
+    const merged = mergeDocs({ check: state.check, del: state.del }, remote);
+    state.check = { open: merged.check.open.map(normItem), close: merged.check.close.map(normItem) };
+    state.del = merged.del;
+    const after = sig({ open: state.check.open, close: state.check.close, del: state.del });
+    if (!state.owner && doc.owner) { state.owner = String(doc.owner); try { if (typeof syncRights === 'function') syncRights(); } catch (e) {} }
+    if (after !== before) { try { renderCheck2(); } catch (e) {} }
+    if (after !== sig(remote)) schedulePush();
+  }
+
+  /* ---------- фото ---------- */
+  function shrinkCheck(file) {
+    return new Promise(function (res, rej) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k));
+          c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          res(c.toDataURL('image/jpeg', 0.62));
+        } catch (e) { rej(e); }
+        finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('image')); };
+      img.src = url;
+    });
+  }
+  async function pushPhoto(pid, data) {
+    if (!SYNC.url) return;
+    try {
+      const res = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: PHOTO_PREFIX + pid, name: data, ts: Date.now() }])
+      });
+      if (!res.ok) say('фото не ушло в облако (' + res.status + ')', true);
+    } catch (e) { say('облако недоступно', true); }
+  }
+  async function pullPhotos(ids) {
+    if (!SYNC.url) return 0;
+    const need = (ids || []).filter(function (p) { return p && !photoSrc(p); });
+    if (!need.length) return 0;
+    try {
+      const r = await fetch(api('results?id=in.(' + need.map(function (p) { return PHOTO_PREFIX + p; }).join(',') + ')&select=id,name'), { headers: H() });
+      if (!r.ok) return 0;
+      const rows = await r.json();
+      let got = 0;
+      (rows || []).forEach(function (row) {
+        const pid = String(row.id || '').slice(PHOTO_PREFIX.length);
+        if (pid && row.name) { state.photos[pid] = row.name; got++; }
+      });
+      if (got) { try { save(); } catch (e) {} }
+      return got;
+    } catch (e) { return 0; }
+  }
+  function showPhoto(src){
+    try { if (typeof openLb === 'function') { openLb(src); return; } } catch (e) {}
+    const lb = el('div', 'lb');
+    const im = document.createElement('img'); im.src = src;
+    lb.onclick = function () { lb.remove(); };
+    lb.append(im); document.body.append(lb);
+  }
+  async function attachPhoto(it, file) {
+    try {
+      const src = await shrinkCheck(file);
+      const pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      state.photos[pid] = src;
+      it.photos = (it.photos || []).concat([pid]);
+      it.at = it.at || Date.now();
+      it.by = (typeof uid !== 'undefined' ? uid : '') || '';
+      it.byName = (typeof displayName !== 'undefined' ? displayName : '') || '';
+      it.u = Date.now();
+      try { save(); } catch (e) {}
+      renderCheck2();
+      await pushPhoto(pid, src);
+      await pushShared();
+      try { toast('Фото прикреплено'); } catch (e) {}
+    } catch (e) { try { toast('Не удалось прикрепить фото'); } catch (e2) {} }
+  }
+
+  /* ---------- рисование ---------- */
+  function renderCheck2() {
+    normCK();
+    const adm = canCk();
+    const addRow = document.getElementById('ck-addrow'), reset = document.getElementById('ck-reset');
+    if (addRow) addRow.hidden = !adm;
+    if (reset) reset.hidden = !adm;
+    const admBtn = document.getElementById('ck-admin');
+    if (admBtn) admBtn.textContent = state.admin ? 'Выйти из режима администратора' : 'Вход для администратора зала';
+    const st = document.getElementById('ck-adm-state');
+    if (st) st.textContent = adm ? 'Режим администратора: можно добавлять и править пункты' : 'Режим персонала: галочки и фото';
+    const tabs = document.getElementById('ck-tabs');
+    if (tabs) for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.list === state.ckTab));
+    const tabKey = (state.ckTab === 'close') ? 'close' : 'open';
+    if (!Array.isArray(state.check[tabKey])) state.check[tabKey] = [];
+    const items = state.check[tabKey];
+    const done = items.filter(function (i) { return i.done; }).length;
+    const prog = document.getElementById('ck-prog');
+    if (prog) prog.textContent = items.length ? (done + ' из ' + items.length + ' выполнено') : ('Пунктов пока нет' + (adm ? ' — добавь первый.' : '.'));
+    const wrap = document.getElementById('ck-list');
+    if (!wrap) return;
+    wrap.replaceChildren();
+    const missing = [];
+    items.forEach(function (it, n) {
+      const card = el('div', 'ck' + (it.done ? ' done' : ''));
+      const lab = el('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = !!it.done;
+      cb.onchange = function () {
+        it.done = cb.checked;
+        it.at = it.done ? Date.now() : 0;
+        it.by = it.done ? ((typeof uid !== 'undefined' ? uid : '') || '') : '';
+        it.byName = it.done ? ((typeof displayName !== 'undefined' ? displayName : '') || '') : '';
+        it.u = Date.now();
+        try { save(); } catch (e) {}
+        renderCheck2(); schedulePush();
+      };
+      lab.append(cb, el('span', null, it.text));
+      card.append(lab);
+      if (it.done && it.at) card.append(el('div', 'meta', 'Отмечено: ' + stamp(it.at) + (it.byName ? ' · ' + it.byName : '')));
+      const boxPh = [];
+      (it.photos || []).forEach(function (pid) {
+        const src = photoSrc(pid);
+        if (src) {
+          const im = document.createElement('img');
+          im.src = src; im.alt = 'Фото';
+          im.onclick = function () { showPhoto(src); };
+          boxPh.push(im);
+        } else { missing.push(pid); boxPh.push(el('div', 'phwait', 'фото…')); }
+      });
+      if (boxPh.length) { const box = el('div', 'photos'); boxPh.forEach(function (x) { box.append(x); }); card.append(box); }
+      const acts = el('div', 'acts');
+      if (it.done) {
+        const bP = el('button', null, '＋ Фото'); bP.type = 'button';
+        const file = document.createElement('input');
+        file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        bP.onclick = function () { file.click(); };
+        file.onchange = async function () { const f = file.files && file.files[0]; if (f) await attachPhoto(it, f); file.value = ''; };
+        acts.append(bP, file);
+      }
+      if (adm) {
+        const bE = el('button', null, 'Изменить'); bE.type = 'button';
+        bE.onclick = function () {
+          const v = prompt('Текст пункта', it.text);
+          if (v && v.trim()) { it.text = v.trim(); it.u = Date.now(); try { save(); } catch (e) {} renderCheck2(); schedulePush(); }
+        };
+        const bD = el('button', null, 'Удалить'); bD.type = 'button';
+        bD.onclick = function () {
+          if (!confirm('Удалить пункт «' + it.text + '»?')) return;
+          items.splice(n, 1);
+          state.del[tabKey][it.id] = Date.now();
+          try { save(); } catch (e) {}
+          renderCheck2(); schedulePush();
+        };
+        acts.append(bE, bD);
+      }
+      if (acts.children.length) card.append(acts);
+      wrap.append(card);
+    });
+    if (missing.length) pullPhotos(missing).then(function (got) { if (got) renderCheck2(); });
+  }
+
+  /* ---------- диагностика ---------- */
+  function showDiag(text) {
+    let box = document.getElementById('ck-diag');
+    if (!box) {
+      box = el('pre', 'diag'); box.id = 'ck-diag';
+      const host = document.getElementById('ck-list');
+      if (host && host.parentNode) host.parentNode.insertBefore(box, host.nextSibling);
+      else document.body.append(box);
+      box.style.cssText = 'font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-all;background:#0a1421;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;color:#9fb6cc;max-height:46vh;overflow:auto';
+    }
+    box.textContent = text;
+  }
+  async function cloudCheck() {
+    const out = [];
+    const log = function (s) { out.push(s); showDiag(out.join('\n')); };
+    try {
+      log('облако: ' + (SYNC.url ? 'настроено' : 'НЕ настроено'));
+      log('права на правку: ' + iAmOwner() + ' · админ: ' + !!state.admin);
+      log('id пользователя: ' + (typeof uid !== 'undefined' && uid ? uid : '(пусто)'));
+      const h = H();
+      log('ключи заголовков: ' + Object.keys(h || {}).join(', '));
+      const r1 = await fetch(api('results?id=eq.' + SHARED_ID + '&select=id,ts'), { headers: h });
+      log('ЧТЕНИЕ ' + r1.status + ' → ' + (await r1.text()).slice(0, 180));
+      const probe = '__eywa_probe';
+      const r2 = await fetch(api('results?on_conflict=id'), {
+        method: 'POST',
+        headers: H({ 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' }),
+        body: JSON.stringify([{ id: probe, name: 'probe', ts: Date.now() }])
+      });
+      log('ЗАПИСЬ ' + r2.status + ' → ' + (await r2.text()).slice(0, 180));
+      const r3 = await fetch(api('results?id=eq.' + probe + '&select=id,ts'), { headers: h });
+      log('ПЕРЕЧИТКА ' + r3.status + ' → ' + (await r3.text()).slice(0, 180));
+      if (WARN.length) log('предупреждения: ' + WARN.join(' | '));
+    } catch (e) { log('ОШИБКА: ' + (e && e.message ? e.message : e)); }
+  }
+
+  /* ---------- обёртки над исходными функциями ---------- */
+  try {
+    const _roleTitle = roleTitle;
+    roleTitle = function (r) {
+      if (r === 'owner') return '👑 владелец';
+      if (r === 'admin') return 'администратор зала';
+      return _roleTitle(r);
+    };
+  } catch (e) { warn('roleTitle: ' + e.message); }
+
+  try {
+    const _applyName = applyName;
+    applyName = function () {
+      _applyName();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+    };
+  } catch (e) { warn('applyName: ' + e.message); }
+
+  try {
+    const _syncRights = syncRights;
+    syncRights = function () {
+      _syncRights();
+      const note = document.getElementById('owner-note');
+      if (note) note.hidden = !iAmOwner();
+      const w = document.getElementById('who');
+      if (w) w.textContent = displayName + (iAmOwner() ? ' · 👑 владелец' : '');
+      const rc = document.getElementById('me-role');
+      if (rc && iAmOwner()) rc.textContent = 'Ты — 👑 владелец EYWA' + (state.role ? ' · ' + _roleTitle(state.role) : '');
+      try { renderCheck2(); } catch (e) {}
+    };
+  } catch (e) { warn('syncRights: ' + e.message); }
+
+  try {
+    const _renderModules = renderModules;
+    renderModules = function () {
+      _renderModules();
+      if (iAmOwner()) { const c = document.getElementById('role-chip'); if (c) c.textContent = '👑 владелец'; }
+    };
+  } catch (e) { warn('renderModules: ' + e.message); }
+
+  try {
+    upsertClub = function () {
+      if (!state.club) state.club = [];
+      const id = myId();
+      const row = {
+        id: id, name: displayName, role: iAmOwner() ? 'owner' : (state.role || ''),
+        xp: computeXp(),
+        done: allModules().filter(modComplete).map(function (m) { return m.id; }),
+        ach: Object.keys(state.ach || {}).length,
+        perfect: allModules().filter(modPerfect).length,
+        ts: Date.now()
+      };
+      const i = state.club.findIndex(function (c) { return c.id === id; });
+      if (i === -1) state.club.push(row); else state.club[i] = row;
+      if (SYNC.url && typeof pushResult === 'function') pushResult(row);
+    };
+  } catch (e) { warn('upsertClub: ' + e.message); }
+
+  try {
+    pullResults = async function () {
+      if (!SYNC.url) return false;
+      try {
+        const res = await fetch(SYNC.url + '/rest/v1/results?select=*', { headers: H() });
+        if (!res.ok) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+        const all = await res.json();
+        const rows = (Array.isArray(all) ? all : []).filter(function (r) { return r && String(r.id || '').indexOf('__eywa_') !== 0; });
+        state.club = rows.map(function (r) {
+          return { id: r.id, name: r.name, role: r.role, xp: r.xp || 0, done: r.done || [], ach: r.ach || 0, perfect: r.perfect || 0, ts: r.ts || 0 };
+        });
+        try { save(); renderRating(); } catch (e) {}
+        return true;
+      } catch (e) { if (typeof syncBadge === 'function') syncBadge(false); return false; }
+    };
+  } catch (e) { warn('pullResults: ' + e.message); }
+
+  try {
+    const _go = go;
+    go = function (id) { _go(id); if (id === 'v-shift') { try { renderShiftMode(); } catch (e) {} pullShared(); } };
+  } catch (e) { warn('go: ' + e.message); }
+
+  /* ---------- кнопки ---------- */
+  const addBtn = document.getElementById('ck-add');
+  if (addBtn) addBtn.onclick = function () {
+    if (!canCk()) { try { toast('Нужен вход для администратора'); } catch (e) {} return; }
+    const inp = document.getElementById('ck-in');
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    normalizeAll();
+    const now = Date.now();
+    const it = normItem({ id: 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6), text: v, done: false, at: 0, photos: [], u: now, c: now,
+      by: (typeof uid !== 'undefined' ? uid : '') || '', byName: (typeof displayName !== 'undefined' ? displayName : '') || '' });
+    state.check[state.ckTab === 'close' ? 'close' : 'open'].push(it);
+    inp.value = '';
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Пункт добавлен'); } catch (e) {}
+  };
+
+  const resetBtn = document.getElementById('ck-reset');
+  if (resetBtn) resetBtn.onclick = function () {
+    if (!canCk()) return;
+    const items = state.check[state.ckTab === 'close' ? 'close' : 'open'] || [];
+    if (!items.length || !confirm('Снять все галочки? Фото останутся.')) return;
+    const now = Date.now();
+    items.forEach(function (i) { i.done = false; i.at = 0; i.u = now; });
+    try { save(); } catch (e) {}
+    renderCheck2(); schedulePush();
+    try { toast('Галочки сняты'); } catch (e) {}
+  };
+
+  const admBtn2 = document.getElementById('ck-admin');
+  if (admBtn2) admBtn2.onclick = function () {
+    if (state.admin) { state.admin = false; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора выключен'); } catch (e) {} return; }
+    const p = prompt('PIN администратора зала'); if (p === null) return;
+    const pin = (typeof CK_PIN !== 'undefined') ? CK_PIN : '2468';
+    if (String(p).trim() === String(pin)) { state.admin = true; try { save(); } catch (e) {} renderCheck2(); try { toast('Режим администратора зала включён'); } catch (e) {} }
+    else { try { toast('Неверный PIN'); } catch (e) {} }
+  };
+
+  const tabs2 = document.getElementById('ck-tabs');
+  if (tabs2) for (const b of tabs2.children) b.onclick = function () {
+    state.ckTab = b.dataset.list === 'close' ? 'close' : 'open';
+    for (const x of tabs2.children) x.setAttribute('aria-pressed', String(x === b));
+    try { save(); } catch (e) {}
+    renderCheck2();
+  };
+
+  /* ---------- оформление и доп. элементы ---------- */
+  function addCss() {
+    if (document.getElementById('ck-extra-css')) return;
+    const st = document.createElement('style');
+    st.id = 'ck-extra-css';
+    st.textContent = '.ck .phwait{width:72px;height:72px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;font-size:11px;color:var(--muted)}#owner-note{border-color:#4a3a1d;background:#1a1408}';
+    document.head.append(st);
+  }
+  function addSyncLine() {
+    if (document.getElementById('ck-sync')) return;
+    const prog = document.getElementById('ck-prog'); if (!prog) return;
+    const p = el('p', 'muted', ''); p.id = 'ck-sync';
+    prog.parentNode.insertBefore(p, prog.nextSibling);
+  }
+  function addDiagButton() {
+    if (document.getElementById('ck-diag-btn')) return;
+    const host = document.getElementById('ck-list'); if (!host || !host.parentNode) return;
+    const b = el('button', 'ghost', 'Проверить связь с облаком');
+    b.id = 'ck-diag-btn'; b.type = 'button';
+    b.onclick = cloudCheck;
+    host.parentNode.insertBefore(b, host);
+  }
+  function addOwnerCard() {
+    if (document.getElementById('owner-note')) return;
+    const me = document.getElementById('v-me'); if (!me) return;
+    const card = el('div', 'card'); card.id = 'owner-note';
+    card.append(el('h3', null, '👑 Профиль владельца'));
+    card.append(el('p', 'muted', 'Это профиль владельца EYWA. Так его видят все: в шапке — метка «владелец», в рейтинге клуба рядом с именем — «👑 владелец».'));
+    card.append(el('p', 'muted', 'Владелец может добавлять и править позиции старт-листа, стоп-листа и чек-листов, а также видеть фото, которые сотрудники прикрепили к выполненным пунктам.'));
+    const first = me.querySelector('.card');
+    if (first && first.parentNode) first.parentNode.insertBefore(card, first.nextSibling); else me.append(card);
+    card.hidden = !iAmOwner();
+  }
+  function ownerHint() {
+    const inp = document.getElementById('owner'); if (!inp || !inp.closest) return;
+    const card = inp.closest('.card'); if (!card) return;
+    const p = card.querySelector('p.muted');
+    if (p) p.textContent = 'Права на добавление и правку — у этого ID и у администратора зала (PIN 2468). Остальные карточки смотрят. Сотрудник отмечает пункты чек-листа и прикрепляет к ним фото — владелец и администратор эти фото видят.';
+  }
+
+  /* ---------- запуск ---------- */
+  function boot() {
+    try {
+      addCss(); addSyncLine(); addDiagButton(); addOwnerCard(); ownerHint();
+      normalizeAll();
+      renderCheck = renderCheck2;
+      if (typeof syncRights === 'function') syncRights();
+      try { renderShiftMode(); } catch (e) {}
+      say('проверяю облако…');
+      pullShared();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) pullShared(); });
+      setInterval(function () { if (!document.hidden) pullShared(); }, 20000);
+      if (WARN.length) showDiag('предупреждения: ' + WARN.join(' | '));
+    } catch (e) {
+      say('ошибка правки: ' + (e && e.message ? e.message : e), true);
+      showDiag('ОШИБКА ЗАПУСКА: ' + (e && e.stack ? e.stack : e));
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
+})();
+</script>
